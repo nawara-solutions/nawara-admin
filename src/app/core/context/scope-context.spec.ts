@@ -134,6 +134,7 @@ describe('ScopeContext: the Platforms the actor may see', () => {
       platformCommands: [],
       organizationCommands: [],
       adminInvitations: [],
+      joinCodes: [],
       memberships: [],
       operators: [],
       stepUp: [],

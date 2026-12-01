@@ -273,7 +273,9 @@
     "assistanceDisputes": "Assistance disputes and exceptions",
     "assistanceSettlements": "Late settlements and cash returns",
     "assistanceRecovery": "Recovery and surplus",
-    "platformSettings": "Platform settings"
+    "platformSettings": "Platform settings",
+    "financialCases": "Financial cases",
+    "financialCase": "Financial case"
   },
   "shell": {
     "skipToContent": "Skip to content",
@@ -319,7 +321,9 @@
       "assistanceSettlements": "Late settlements and returns",
       "assistanceRecovery": "Recovery and surplus",
       "changeOrganization": "Current organization: {{name}}. Change organization.",
-      "platformSettings": "Settings"
+      "platformSettings": "Settings",
+      "financialCases": "Financial cases",
+      "financialCase": "Case"
     },
     "context": {
       "label": "Administration scope",
@@ -534,7 +538,9 @@
         "operatorBlocked": "Operator blocked",
         "operatorUnblocked": "Operator unblocked",
         "operatorCreated": "Operator created",
-        "platformUpdated": "Platform renamed"
+        "platformUpdated": "Platform renamed",
+        "joinCodeCreated": "Join code created",
+        "joinCodeRevoked": "Join code revoked"
       },
       "auditLog": "Audit log",
       "companyLevel": "Company"
@@ -681,7 +687,9 @@
       "operatorAssigned": "Operator assigned",
       "operatorUnassigned": "Operator access removed",
       "platformCreated": "Platform created",
-      "platformUpdated": "Platform renamed"
+      "platformUpdated": "Platform renamed",
+      "joinCodeCreated": "Join code created",
+      "joinCodeRevoked": "Join code revoked"
     },
     "states": {
       "checking": "Opening the platform",
@@ -1327,13 +1335,128 @@
       "membershipRevoked": "Membership revoked",
       "adminGranted": "Organization-admin role granted",
       "adminRemoved": "Organization-admin role removed",
-      "simulated": "simulated"
+      "simulated": "simulated",
+      "joinCodeCreated": "Join code created",
+      "joinCodeRevoked": "Join code revoked"
     },
     "footnote": "Memberships are counted per organization; one person can hold memberships in several.",
     "eligibility": {
       "notVerified": "Eligibility not verified",
       "source": "decided by Nawara Core for each request",
       "notVerifiedDetail": "Nawara Core decides each assistance request from its own membership, restriction, billing, catalog and fee facts. Admin holds none of them, so it shows no eligibility."
+    },
+    "joinCodes": {
+      "open": "Join codes",
+      "title": "Join codes",
+      "createTab": "New code",
+      "manageTab": "Manage codes",
+      "simulated": "Demo: the code is simulated; no Nawara Core service is called.",
+      "empty": "No join codes yet.",
+      "loading": "Loading join codes…",
+      "error": "The join codes could not be loaded.",
+      "notInBuild": "Join codes are not available in this build.",
+      "footnote": "A code’s text is shown only once, when it is created. Later, only its details are shown.",
+      "uncertainNote": "A code may have been created, but its answer was lost: that code can’t be shown again. Revoke it if you’re unsure.",
+      "createdUnseen": "A join code was created, but its dialog had closed, so its code can’t be shown. Revoke it if it isn’t needed.",
+      "notCreated": "No join code was created for “{{name}}”.",
+      "notRevoked": "The join code of “{{name}}” was not revoked.",
+      "revoked": "Join code revoked. It no longer works.",
+      "create": {
+        "forOrganization": "For organization",
+        "purpose": "Create a join code for “{{name}}”",
+        "stepUpNext": "Next, you confirm with your authenticator app.",
+        "shownOnce": "The code is shown once. Copy it before closing.",
+        "continue": "Continue",
+        "create": "Create code",
+        "verifyAndCreate": "Verify and create",
+        "creating": "Creating the join code…",
+        "creatingShort": "Creating…",
+        "checkCodes": "Check join codes"
+      },
+      "form": {
+        "audienceLabel": "Audience",
+        "audienceHint": "The label the product app expects, e.g. member. Start with a lowercase letter; use a–z, 0–9, _ or -. Maximum {{max}} characters. “admin” is reserved.",
+        "audienceRequired": "Enter an audience.",
+        "audienceReserved": "“admin” is reserved. Use the label the product app expects instead.",
+        "audienceInvalid": "Use a lowercase letter first, then a–z, 0–9, _ or -, at most {{max}} characters.",
+        "approvalLabel": "Requires approval",
+        "approvalHint": "People who join with this code wait for a decision by the organization.",
+        "subscriptionLabel": "Subscription hint",
+        "subscriptionHint": "Tells the product app to ask for a subscription. A hint only: Nawara Core enforces nothing from it.",
+        "expiryLabel": "Expires after",
+        "expiryHint": "Codes are never permanent.",
+        "maxUsesLabel": "Maximum uses",
+        "maxUsesHint": "Optional, 1 to {{max}}. Leave empty for no limit.",
+        "maxUsesInvalid": "Enter a whole number from 1 to {{max}}, or leave it empty."
+      },
+      "expiry": {
+        "week": "7 days",
+        "month": "30 days",
+        "quarter": "90 days",
+        "year": "365 days"
+      },
+      "code": {
+        "title": "Join code created",
+        "warningTitle": "Copy this code now.",
+        "warningBody": "It is shown only once and can’t be recovered. Share it with the people who should join.",
+        "label": "Join code",
+        "copy": "Copy code",
+        "copied": "Copied",
+        "copiedStatus": "Code copied to the clipboard.",
+        "copyFailed": "Copying failed. The code is selected: copy it yourself.",
+        "done": "Done",
+        "closeTitle": "Close without copying the code?",
+        "closeBody": "The code will not be shown again.",
+        "closeAnyway": "Close anyway",
+        "backToCode": "Back to the code",
+        "lostUncopied": "The join code was closed before it was copied. It can’t be shown again; revoke it if it isn’t needed."
+      },
+      "list": {
+        "title": "Codes of this organization",
+        "organization": "Organization",
+        "audience": "Audience",
+        "approval": "Approval",
+        "approvalRequired": "Required",
+        "approvalNotRequired": "Not required",
+        "subscription": "Subscription hint",
+        "subscriptionHinted": "Shown to the app",
+        "subscriptionNotHinted": "None",
+        "uses": "Uses",
+        "usedOf": "{{used}} of {{max}}",
+        "usedUnlimited": "{{used}}, no limit",
+        "unlimited": "No limit",
+        "created": "Created",
+        "expires": "Expires",
+        "expiredOn": "Expired",
+        "revokedOn": "Revoked"
+      },
+      "status": {
+        "active": "Active",
+        "expired": "Expired",
+        "exhausted": "Used up",
+        "revoked": "Revoked"
+      },
+      "revoke": {
+        "open": "Revoke",
+        "openContext": " the code for {{audience}} created {{date}}",
+        "title": "Revoke this join code?",
+        "body": "The code stops working at once, for good. People who already joined keep their memberships.",
+        "stepUpNext": "Next, you confirm with your authenticator app.",
+        "purpose": "Revoke a join code of “{{name}}”",
+        "confirm": "Revoke code",
+        "verifyAndRevoke": "Verify and revoke",
+        "revoking": "Revoking the join code…",
+        "revokingShort": "Revoking…",
+        "checkStatus": "Check status"
+      },
+      "failure": {
+        "createUnknown": "We couldn’t confirm whether the code was created. Nothing is resent: check the join codes. If one was created, its code can’t be shown.",
+        "revokeUnknown": "We couldn’t confirm whether the code was revoked. Nothing is resent: check its status.",
+        "createRefused": "The code could not be created: this organization is not available to you.",
+        "revokeRefused": "This code can’t be revoked: it is already revoked, or not available to you.",
+        "rateLimited": "Too many join-code changes in a short time. Try again later.",
+        "validation": "The service refused these details. Check them and try again."
+      }
     }
   },
   "auth": {
@@ -2623,7 +2746,8 @@
     },
     "related": {
       "label": "Related pages",
-      "assistance": "Organization assistance cases"
+      "assistance": "Organization assistance cases",
+      "financialCases": "Financial cases"
     },
     "provisional": "Provisional view: Nawara Core’s Payment and Billing services have no owner read yet. These follow-ups come from demo records and carry no amount.",
     "summary": "{{total}} payment follow-ups: {{failed}} failed, {{awaiting}} awaiting action.",
@@ -3447,7 +3571,9 @@
       "operatorCreated": "Operator account created",
       "operatorBlocked": "Operator account blocked",
       "operatorUnblocked": "Operator account unblocked",
-      "platformUpdated": "Platform renamed"
+      "platformUpdated": "Platform renamed",
+      "joinCodeCreated": "Join code created",
+      "joinCodeRevoked": "Join code revoked"
     },
     "states": {
       "loading": "Loading activity…",
@@ -3820,6 +3946,113 @@
       "storedStatus": "Status recorded by Billing",
       "storedStatusLags": "Not current: the state above comes from the dates, not from this recorded status.",
       "illustrative": "Illustrative demo data. Nawara Core offers no owner read of subscriptions yet, and an active period does not show that a renewal was paid."
+    }
+  },
+  "financialCases": {
+    "title": "Financial cases",
+    "subtitle": "Reconciliation cases, payment disputes and refund cases of your organizations.",
+    "demoExplanation": "simulated cases from the demo’s shared payment facts, not live financial data",
+    "readOnly": "Read only. Admin offers no resolution, refund, dispute decision or other financial action.",
+    "none": "None",
+    "notInDemo": "Not available in this demo",
+    "kind": {
+      "reconciliation": "Reconciliation case",
+      "dispute": "Payment dispute",
+      "refund": "Refund case"
+    },
+    "status": {
+      "open": "Open",
+      "resolved": "Resolved",
+      "won": "Won",
+      "lost": "Lost",
+      "cancelled": "Cancelled",
+      "completed": "Completed",
+      "unknown": "Unknown"
+    },
+    "filter": {
+      "kind": "Case type",
+      "anyKind": "All types",
+      "status": "Status",
+      "anyStatus": "Any status",
+      "organization": "Organization",
+      "anyOrganization": "All organizations",
+      "platform": "Platform",
+      "anyPlatform": "All platforms",
+      "search": "Search by case, payment request or organization"
+    },
+    "list": {
+      "title": "Cases",
+      "caption": "Financial cases: case, type, status, organization, platform and payment request",
+      "count": "{{shown}} of {{total}} cases",
+      "empty": "No financial cases.",
+      "noMatch": "No case matches these filters.",
+      "clear": "Clear filters",
+      "case": "Case",
+      "kind": "Type",
+      "status": "Status",
+      "organization": "Organization",
+      "platform": "Platform",
+      "paymentRequest": "Payment request",
+      "footnote": "Each type keeps its own statuses. A status is what was recorded, never a financial outcome."
+    },
+    "detail": {
+      "back": "All financial cases",
+      "identity": "Case",
+      "kind": "Type",
+      "recordedStatus": "Recorded status",
+      "noSharedRequest": "No matching shared payment request",
+      "dates": "Dates",
+      "amounts": "Amounts",
+      "payment": "Payment facts",
+      "requestStatus": "Payment request status",
+      "paymentStatus": "Payment",
+      "attempt": "Attempt {{number}}",
+      "statusNotOutcome": "These statuses are as recorded. A request’s status is Billing’s view of it, not a financial outcome.",
+      "collection": "Collection",
+      "captureVerified": "A verified capture fact exists (demo fixture).",
+      "collectionUnknown": "Unknown: no verified capture fact. This does not mean nothing was collected.",
+      "provider": "Provider evidence",
+      "observations": "Provider observations",
+      "observationsNote": "Received from the provider and matched to an attempt. Not verified.",
+      "verifiedFacts": "Verified provider facts",
+      "verifiedNote": "Provider transaction facts marked verified (demo fixtures).",
+      "noneRecorded": "None recorded",
+      "caseType": "Case type",
+      "evidence": "Evidence",
+      "resolution": "Resolution",
+      "noResolution": "None recorded: the case is open.",
+      "noResolutionInAdmin": "Who may resolve a case is Nawara Core’s decision; Admin offers no resolution.",
+      "lateSuccess": "Late success",
+      "lateCaptureVerified": "verified capture {{fact}}",
+      "lateCaptureNotVerified": "capture not verified",
+      "lateSuccessNote": "A late success does not change the payment request: it keeps its recorded status.",
+      "disputedCapture": "Disputed capture",
+      "chargeback": "Chargeback",
+      "chargebackVerified": "Verified chargeback fact",
+      "noChargeback": "No verified chargeback fact",
+      "disputeNote": "A dispute’s outcome, won or lost, states no refund, repayment or recovery.",
+      "refundAttempt": "Refund attempt",
+      "verifiedRefunds": "Verified refund facts",
+      "allocation": "Allocation",
+      "allocationNotRepresented": "Not represented in this demo",
+      "refundNote": "A refund case or attempt is not money returned; only a verified refund fact is evidence of one.",
+      "history": "History",
+      "historyUnavailable": "Not available: this demo records no history for financial cases."
+    },
+    "reference": {
+      "notInSharedFacts": "Not in shared payment facts",
+      "viewCases": "Financial cases"
+    },
+    "states": {
+      "loading": "Loading financial cases",
+      "errorTitle": "The financial cases could not be loaded",
+      "errorDescription": "This does not mean there are none. Try again in a moment.",
+      "retry": "Try again",
+      "notInBuildTitle": "Not available in this build",
+      "notInBuildDescription": "Nawara Core offers these reads in development and simulation only. No live financial case is shown.",
+      "forbiddenDescription": "Financial cases are the Company owner’s.",
+      "notFoundTitle": "Case not found",
+      "notFoundDescription": "It may not exist, or it is not one of your Company’s."
     }
   }
 }

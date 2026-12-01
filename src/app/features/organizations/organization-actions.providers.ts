@@ -1,3 +1,6 @@
+import { CreateJoinCodeAction, RevokeJoinCodeAction } from './application/join-code.actions';
+import { JoinCodesFacade } from './application/join-codes.facade';
+import { JoinCodeGateway, UnavailableJoinCodeGateway } from './data-access/join-code.gateway';
 import { Provider } from '@angular/core';
 import { AppEnvironment, adapterProviders } from '../../core/config/app-environment';
 import { StepUpGateway, UnavailableStepUpGateway } from '../../core/auth/step-up.gateway';
@@ -25,18 +28,28 @@ import {
 export async function organizationActionProviders(
   environment: AppEnvironment,
 ): Promise<Provider[]> {
-  const [commands, invitations, stepUp] = await Promise.all([
+  const [commands, invitations, joinCodes, stepUp] = await Promise.all([
     adapterProviders(environment, 'organizationCommands', [
       { provide: OrganizationCommandGateway, useClass: UnavailableOrganizationCommandGateway },
     ]),
     adapterProviders(environment, 'adminInvitations', [
       { provide: AdminInvitationGateway, useClass: UnavailableAdminInvitationGateway },
     ]),
+    adapterProviders(environment, 'joinCodes', [
+      { provide: JoinCodeGateway, useClass: UnavailableJoinCodeGateway },
+    ]),
     adapterProviders(environment, 'stepUp', [
       { provide: StepUpGateway, useClass: UnavailableStepUpGateway },
     ]),
   ]);
-  return [...commands, ...invitations, ...stepUp, CreateOrganizationAction, EditOrganizationAction];
+  return [
+    ...commands,
+    ...invitations,
+    ...joinCodes,
+    ...stepUp,
+    CreateOrganizationAction,
+    EditOrganizationAction,
+  ];
 }
 
 /** The detail route's invitation state and actions (they follow that page's Organization). */
@@ -44,4 +57,11 @@ export const ADMIN_INVITATION_PROVIDERS: readonly Provider[] = [
   AdminInvitationsFacade,
   CreateAdminInvitationAction,
   RevokeAdminInvitationAction,
+];
+
+/** The detail route's join-code state and actions (M3; they follow that page's Organization). */
+export const JOIN_CODE_PROVIDERS: readonly Provider[] = [
+  JoinCodesFacade,
+  CreateJoinCodeAction,
+  RevokeJoinCodeAction,
 ];

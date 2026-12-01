@@ -183,6 +183,7 @@ describe('Derived notifications (WP-3.4)', () => {
       ...world,
       subscriptions: [],
       adminInvitations: [],
+      joinCodes: [],
       memberships: [],
     };
     expect(derivedNotificationsOf(empty, NOW)).toEqual([]);

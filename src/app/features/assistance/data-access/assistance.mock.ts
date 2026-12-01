@@ -1,3 +1,4 @@
+import { MOCK_PAYMENT_REFERENCE_PROVIDERS } from '../../billing/data-access/payment-reference.mock';
 import { InjectionToken, Provider, inject } from '@angular/core';
 import { Observable, defer, delay, of, switchMap, throwError, timer } from 'rxjs';
 import { DemoAuthState } from '../../../core/auth/auth.mock-state';
@@ -516,4 +517,5 @@ const recoverySummaryOf = (o: RecoveryObligationDetail): RecoveryObligation => (
 
 export const MOCK_ASSISTANCE_PROVIDERS: readonly Provider[] = [
   { provide: AssistanceGateway, useClass: MockAssistanceGateway },
+  ...MOCK_PAYMENT_REFERENCE_PROVIDERS,
 ];

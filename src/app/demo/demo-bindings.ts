@@ -1,3 +1,4 @@
+import { MOCK_FINANCIAL_CASE_PROVIDERS } from '../features/billing/data-access/financial-case.mock';
 import { DEMO_SIGN_IN_HINT } from '../core/auth/auth.fixtures';
 import { MOCK_AUTH_PROVIDERS } from '../core/auth/auth.mock';
 import { DemoBindings } from '../core/config/app-environment';
@@ -19,6 +20,7 @@ import {
   MOCK_ORGANIZATION_PROVIDERS,
 } from '../features/organizations/data-access/organization.mock';
 import { MOCK_ADMIN_INVITATION_PROVIDERS } from '../features/organizations/data-access/admin-invitation.mock';
+import { MOCK_JOIN_CODE_PROVIDERS } from '../features/organizations/data-access/join-code.mock';
 import { MOCK_MEMBERSHIP_PROVIDERS } from '../features/organizations/data-access/membership.mock';
 import { MOCK_ORGANIZATION_COMMAND_PROVIDERS } from '../features/organizations/data-access/organization-command.mock';
 import { MOCK_ACTIVITY_PROVIDERS } from '../features/activity/data-access/activity.mock';
@@ -47,7 +49,7 @@ export const DEMO_BINDINGS: DemoBindings = {
     platformDirectory: MOCK_PLATFORM_DIRECTORY_PROVIDERS,
     commercialSummary: MOCK_COMMERCIAL_SUMMARY_PROVIDERS,
     licenses: MOCK_LICENSES_PROVIDERS,
-    billing: MOCK_BILLING_PROVIDERS,
+    billing: [...MOCK_BILLING_PROVIDERS, ...MOCK_FINANCIAL_CASE_PROVIDERS],
     activity: MOCK_ACTIVITY_PROVIDERS,
     services: MOCK_SERVICE_INVENTORY_PROVIDERS,
     releases: MOCK_RELEASE_INFORMATION_PROVIDERS,
@@ -61,6 +63,7 @@ export const DEMO_BINDINGS: DemoBindings = {
     platformCommands: MOCK_PLATFORM_COMMAND_PROVIDERS,
     organizationCommands: MOCK_ORGANIZATION_COMMAND_PROVIDERS,
     adminInvitations: MOCK_ADMIN_INVITATION_PROVIDERS,
+    joinCodes: MOCK_JOIN_CODE_PROVIDERS,
     memberships: MOCK_MEMBERSHIP_PROVIDERS,
     operators: MOCK_OPERATOR_PROVIDERS,
     stepUp: MOCK_STEP_UP_PROVIDERS,

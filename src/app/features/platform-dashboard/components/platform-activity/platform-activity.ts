@@ -27,6 +27,8 @@ export const PLATFORM_ACTIVITY_ACTIONS = {
     icon: 'circle-x',
     key: 'platformDashboard.activity.adminInvitationRevoked',
   },
+  'join_code.created': { icon: 'key-round', key: 'platformDashboard.activity.joinCodeCreated' },
+  'join_code.revoked': { icon: 'circle-x', key: 'platformDashboard.activity.joinCodeRevoked' },
   'membership.approved': {
     icon: 'user-plus',
     key: 'platformDashboard.activity.membershipApproved',

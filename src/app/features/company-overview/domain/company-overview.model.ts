@@ -97,6 +97,8 @@ export type ActivityAction =
   | 'operator.unblocked'
   | 'admin_invitation.created'
   | 'admin_invitation.revoked'
+  | 'join_code.created'
+  | 'join_code.revoked'
   | 'membership.approved'
   | 'membership.rejected'
   | 'membership.revoked'

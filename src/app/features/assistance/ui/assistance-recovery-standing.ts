@@ -1,3 +1,4 @@
+import { PaymentRequestRef } from '../../billing/ui/payment-request-ref';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NwDatePipe } from '../../../shared/format/format.pipes';
@@ -41,8 +42,6 @@ const HISTORY_KEYS = {
   surplusConfirmed: 'assistanceCases.recovery.history.surplusConfirmed',
 } as const satisfies Record<RecoveryHistoryEntry['kind'], string>;
 
-const shortRef = (id: string): string => id.slice(-8);
-
 /**
  * One recovery obligation's standing (Assistance A9): what the Organization OWES (the base, and what is outstanding, Core's values),
  * what was RECOVERED (Payment-verified payments only, each split by Core into principal and surplus), what is PAYABLE TO the
@@ -51,7 +50,14 @@ const shortRef = (id: string): string => id.slice(-8);
  */
 @Component({
   selector: 'adm-assistance-recovery-standing',
-  imports: [TranslocoPipe, NwDatePipe, NwStatusBadge, AssistanceMoneyPipe, AssistanceSourceTag],
+  imports: [
+    TranslocoPipe,
+    NwDatePipe,
+    NwStatusBadge,
+    AssistanceMoneyPipe,
+    AssistanceSourceTag,
+    PaymentRequestRef,
+  ],
   templateUrl: './assistance-recovery-standing.html',
   styleUrl: './assistance-recovery-standing.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,7 +79,6 @@ export class AssistanceRecoveryStanding {
   protected readonly surplusTones = SURPLUS_TONES;
   protected readonly surplusSources = SURPLUS_STAGE_SOURCE;
   protected readonly historyKeys = HISTORY_KEYS;
-  protected readonly shortRef = shortRef;
 
   protected readonly standing = computed(() => recoveryStanding(this.obligation()));
   protected readonly history = computed(() => recoveryHistory(this.obligation()));

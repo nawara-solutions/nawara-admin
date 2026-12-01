@@ -61,6 +61,16 @@ const ACTIONS = {
     accent: 'orange',
     labelKey: 'companyOverview.activity.actions.invitationRevoked',
   },
+  'join_code.created': {
+    icon: 'key-round',
+    accent: 'orange',
+    labelKey: 'companyOverview.activity.actions.joinCodeCreated',
+  },
+  'join_code.revoked': {
+    icon: 'circle-x',
+    accent: 'orange',
+    labelKey: 'companyOverview.activity.actions.joinCodeRevoked',
+  },
   'membership.approved': {
     icon: 'badge-check',
     accent: 'green',

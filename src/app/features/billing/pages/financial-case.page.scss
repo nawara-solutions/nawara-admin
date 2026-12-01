@@ -1,0 +1,127 @@
+// One financial case (M3): the Billing cards; observations and verified facts side by side, never merged.
+:host {
+  display: grid;
+  align-content: start;
+  gap: var(--nw-space-5);
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+
+.financial-case__back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--nw-space-2);
+  color: var(--nw-text-brand);
+}
+
+.financial-case__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nw-space-3);
+
+  > div {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.financial-case__muted {
+  color: var(--nw-text-secondary);
+  font-size: var(--nw-text-size-sm);
+}
+
+.financial-case__demo,
+.financial-case__note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nw-space-2);
+  padding: var(--nw-space-2) var(--nw-space-3);
+  border-radius: var(--nw-radius-md);
+  font-size: var(--nw-text-size-sm);
+}
+
+.financial-case__demo {
+  background: var(--nw-accent-orange-bg);
+  color: var(--nw-accent-orange-fg);
+}
+
+.financial-case__note {
+  background: var(--nw-surface-sunken);
+  color: var(--nw-text-secondary);
+}
+
+.financial-case__card {
+  display: grid;
+  gap: var(--nw-space-4);
+  min-inline-size: 0;
+  padding: var(--nw-space-5);
+  border: 1px solid var(--nw-border-subtle);
+  border-radius: var(--nw-radius-xl);
+  background: var(--nw-surface-raised);
+  box-shadow: var(--nw-shadow-sm);
+
+  h2 {
+    font-size: var(--nw-text-size-lg);
+  }
+
+  h3 {
+    font-size: var(--nw-text-size-md);
+  }
+
+  ul {
+    display: grid;
+    gap: var(--nw-space-1);
+    font-size: var(--nw-text-size-sm);
+  }
+}
+
+.financial-case__facts {
+  display: grid;
+  gap: var(--nw-space-2);
+  font-size: var(--nw-text-size-sm);
+
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--nw-space-1) var(--nw-space-3);
+  }
+
+  dt {
+    color: var(--nw-text-secondary);
+  }
+
+  dd {
+    overflow-wrap: anywhere;
+  }
+}
+
+.financial-case__collection {
+  display: grid;
+  gap: var(--nw-space-1);
+  padding: var(--nw-space-3);
+  border-radius: var(--nw-radius-md);
+  background: var(--nw-surface-sunken);
+  font-size: var(--nw-text-size-sm);
+}
+
+.financial-case__split {
+  display: grid;
+  gap: var(--nw-space-4);
+
+  @container (min-width: 40rem) {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  > div {
+    display: grid;
+    align-content: start;
+    gap: var(--nw-space-2);
+    padding: var(--nw-space-3);
+    border: 1px solid var(--nw-border-subtle);
+    border-radius: var(--nw-radius-md);
+  }
+}

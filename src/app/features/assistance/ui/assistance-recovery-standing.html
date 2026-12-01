@@ -65,12 +65,10 @@
             p.recordedAt | nwDate: 'date-time'
           }}</time
           >&ngsp;
-          <code
-            dir="ltr"
+          <adm-payment-request-ref
             class="assistance-recovery-standing__secondary"
-            [attr.title]="p.paymentRequestId"
-            >…{{ shortRef(p.paymentRequestId) }}</code
-          >
+            [id]="p.paymentRequestId"
+          />
         </li>
       }
     </ul>

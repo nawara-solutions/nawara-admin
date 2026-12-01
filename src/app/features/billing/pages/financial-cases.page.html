@@ -1,0 +1,235 @@
+@let view = facade.view();
+<header class="financial-cases__header">
+  <span class="financial-cases__mark" aria-hidden="true"
+    ><nw-icon name="scroll-text" size="lg"
+  /></span>
+  <div class="financial-cases__titles">
+    <h1 class="nw-page-title">{{ 'financialCases.title' | transloco }}</h1>
+    <p class="financial-cases__muted">{{ 'financialCases.subtitle' | transloco }}</p>
+  </div>
+  @if (isDemo()) {
+    <span class="financial-cases__demo">
+      <nw-icon name="flask-conical" size="sm" />{{ 'shell.demo.badge' | transloco }}
+      <span class="nw-visually-hidden">: {{ 'financialCases.demoExplanation' | transloco }}</span>
+    </span>
+  }
+</header>
+
+@switch (view.status) {
+  @case ('ready') {
+    <p class="financial-cases__note" role="note">
+      <nw-icon name="info" size="sm" />
+      <span>{{ 'financialCases.readOnly' | transloco }}</span>
+    </p>
+    @let filters = facade.filters();
+    <section class="financial-cases__card" aria-labelledby="financial-cases-list">
+      <h2 id="financial-cases-list" class="financial-cases__card-title">
+        {{ 'financialCases.list.title' | transloco }}
+      </h2>
+      <div class="financial-cases__toolbar">
+        <nw-form-field [label]="'financialCases.filter.kind' | transloco">
+          <select
+            nwControl
+            name="kind"
+            aria-controls="financial-cases-table"
+            (change)="onFilter('kind', $event)"
+          >
+            <option value="" [selected]="filters.kind === null">
+              {{ 'financialCases.filter.anyKind' | transloco }}
+            </option>
+            @for (kind of kinds; track kind) {
+              <option [value]="kind" [selected]="filters.kind === kind">
+                {{ kindKeys[kind] | transloco }}
+              </option>
+            }
+          </select>
+        </nw-form-field>
+        <nw-form-field [label]="'financialCases.filter.status' | transloco">
+          <select
+            nwControl
+            name="status"
+            aria-controls="financial-cases-table"
+            (change)="onFilter('status', $event)"
+          >
+            <option value="" [selected]="filters.status === null">
+              {{ 'financialCases.filter.anyStatus' | transloco }}
+            </option>
+            @for (status of statusesFor(filters.kind); track status) {
+              <option [value]="status" [selected]="filters.status === status">
+                {{ statusKey(status) | transloco }}
+              </option>
+            }
+          </select>
+        </nw-form-field>
+        <nw-form-field [label]="'financialCases.filter.organization' | transloco">
+          <select
+            nwControl
+            name="organization"
+            aria-controls="financial-cases-table"
+            (change)="onFilter('organization', $event)"
+          >
+            <option value="" [selected]="filters.organization === null">
+              {{ 'financialCases.filter.anyOrganization' | transloco }}
+            </option>
+            @for (organization of facade.organizations(); track organization.id) {
+              <option
+                [value]="organization.id"
+                [selected]="filters.organization === organization.id"
+              >
+                {{ organization.name }}
+              </option>
+            }
+          </select>
+        </nw-form-field>
+        <nw-form-field [label]="'financialCases.filter.platform' | transloco">
+          <select
+            nwControl
+            name="platform"
+            aria-controls="financial-cases-table"
+            (change)="onFilter('platform', $event)"
+          >
+            <option value="" [selected]="filters.platform === null">
+              {{ 'financialCases.filter.anyPlatform' | transloco }}
+            </option>
+            @for (platform of facade.platforms(); track platform.id) {
+              <option [value]="platform.id" [selected]="filters.platform === platform.id">
+                {{ platform.name }}
+              </option>
+            }
+          </select>
+        </nw-form-field>
+        <nw-form-field [label]="'financialCases.filter.search' | transloco">
+          <input
+            nwControl
+            type="search"
+            name="q"
+            autocomplete="off"
+            aria-controls="financial-cases-table"
+            [value]="filters.query"
+            (change)="onFilter('q', $event)"
+          />
+        </nw-form-field>
+      </div>
+      <p class="financial-cases__muted" role="status" aria-live="polite">
+        {{
+          'financialCases.list.count'
+            | transloco
+              : {
+                  shown: (facade.rows().length | nwNumber),
+                  total: (facade.cases().length | nwNumber),
+                }
+        }}
+      </p>
+      @if (facade.cases().length === 0) {
+        <p class="financial-cases__empty" data-empty>
+          {{ 'financialCases.list.empty' | transloco }}
+        </p>
+      } @else if (facade.rows().length === 0) {
+        <div class="financial-cases__empty" data-no-match>
+          <p>{{ 'financialCases.list.noMatch' | transloco }}</p>
+          <button
+            nw-button
+            variant="secondary"
+            size="sm"
+            type="button"
+            (click)="facade.clearFilters()"
+          >
+            {{ 'financialCases.list.clear' | transloco }}
+          </button>
+        </div>
+      } @else {
+        <table id="financial-cases-table" class="financial-cases__table">
+          <caption class="nw-visually-hidden">
+            {{
+              'financialCases.list.caption' | transloco
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">{{ 'financialCases.list.case' | transloco }}</th>
+              <th scope="col">{{ 'financialCases.list.kind' | transloco }}</th>
+              <th scope="col">{{ 'financialCases.list.status' | transloco }}</th>
+              <th scope="col">{{ 'financialCases.list.organization' | transloco }}</th>
+              <th scope="col">{{ 'financialCases.list.platform' | transloco }}</th>
+              <th scope="col">{{ 'financialCases.list.paymentRequest' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of facade.rows(); track row.kind + row.id) {
+              <tr [attr.data-kind]="row.kind" [attr.data-case]="row.id">
+                <th scope="row" [attr.data-label]="'financialCases.list.case' | transloco">
+                  <a [routerLink]="casePath(row)" queryParamsHandling="preserve"
+                    ><code translate="no">{{ row.id }}</code></a
+                  >
+                </th>
+                <td [attr.data-label]="'financialCases.list.kind' | transloco">
+                  {{ kindKeys[row.kind] | transloco }}
+                  @if (row.kind === 'reconciliation') {
+                    <code class="financial-cases__type" translate="no">{{ row.caseType }}</code>
+                  }
+                </td>
+                <td [attr.data-label]="'financialCases.list.status' | transloco">
+                  <nw-status-badge [tone]="statusTone(row.status)">{{
+                    statusKey(row.status) | transloco
+                  }}</nw-status-badge>
+                </td>
+                <td [attr.data-label]="'financialCases.list.organization' | transloco">
+                  <a [routerLink]="organizationPath(row.platform.id, row.organizationId)"
+                    ><bdi>{{ row.organizationName }}</bdi></a
+                  >
+                </td>
+                <td [attr.data-label]="'financialCases.list.platform' | transloco">
+                  <a [routerLink]="platformPath(row.platform.id)"
+                    ><bdi>{{ row.platform.name }}</bdi></a
+                  >
+                </td>
+                <td [attr.data-label]="'financialCases.list.paymentRequest' | transloco">
+                  @if (row.paymentRequestId) {
+                    <code translate="no">{{ row.paymentRequestId }}</code>
+                  } @else {
+                    <span class="financial-cases__muted">{{
+                      'financialCases.none' | transloco
+                    }}</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      <p class="financial-cases__muted">
+        <nw-icon name="info" size="sm" />{{ 'financialCases.list.footnote' | transloco }}
+      </p>
+    </section>
+  }
+  @case ('notInBuild') {
+    <nw-data-state
+      state="empty"
+      [title]="'financialCases.states.notInBuildTitle' | transloco"
+      [description]="'financialCases.states.notInBuildDescription' | transloco"
+    />
+  }
+  @case ('error') {
+    <nw-data-state
+      state="error"
+      [title]="'financialCases.states.errorTitle' | transloco"
+      [description]="'financialCases.states.errorDescription' | transloco"
+    >
+      <div nwDataStateActions>
+        <button nw-button variant="secondary" type="button" (click)="facade.reload()">
+          <nw-icon name="refresh-cw" size="sm" />{{ 'financialCases.states.retry' | transloco }}
+        </button>
+      </div>
+    </nw-data-state>
+  }
+  @case ('forbidden') {
+    <nw-data-state
+      state="empty"
+      [title]="'shell.pages.forbidden.title' | transloco"
+      [description]="'financialCases.states.forbiddenDescription' | transloco"
+    />
+  }
+  @default {
+    <nw-data-state state="loading" [title]="'financialCases.states.loading' | transloco" />
+  }
+}

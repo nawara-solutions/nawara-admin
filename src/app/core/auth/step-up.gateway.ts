@@ -14,7 +14,8 @@ import { FactorProof } from './auth.model';
  * (`POST /auth/admin/factors/totp/confirm`, P9-S4b), `owner.secret_key.rotate` for creating a new secret key
  * (`POST /auth/admin/secret-key/rotate`, P9-S4c) and `owner.factor.remove` for removing a factor
  * (`DELETE /auth/admin/factors/:id`, P9-S4d) and `owner.password.change` for changing the password
- * (`POST /auth/admin/password/change`, P9-S4e), all four factor only. Admin's dialogs offer the
+ * (`POST /auth/admin/password/change`, P9-S4e), all four factor only; and `join_code.create` / `.revoke` for an owner's
+ * Organization join codes (`/auth/organizations/:id/join-codes`, M3), any factor (an operator needs none). Admin's dialogs offer the
  * authenticator code only today (a shared factor chooser is a separate work item); the contract does not narrow Core's
  * factors. Machine values.
  */
@@ -25,6 +26,8 @@ export type StepUpPurpose =
   | 'admin_invitation.revoke'
   | 'organization.admin.grant'
   | 'organization.admin.revoke'
+  | 'join_code.create'
+  | 'join_code.revoke'
   | 'platform_assignment.grant'
   | 'platform_assignment.revoke'
   | 'operator.create'

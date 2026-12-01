@@ -273,7 +273,9 @@
     "assistanceDisputes": "اعتراضات واستثناءات المساعدة",
     "assistanceSettlements": "التسويات المتأخرة وإعادة النقد",
     "assistanceRecovery": "الاسترداد والفائض",
-    "platformSettings": "إعدادات المنصة"
+    "platformSettings": "إعدادات المنصة",
+    "financialCases": "الملفات المالية",
+    "financialCase": "ملف مالي"
   },
   "shell": {
     "skipToContent": "الانتقال إلى المحتوى",
@@ -319,7 +321,9 @@
       "assistanceSettlements": "التسويات المتأخرة والإعادة",
       "assistanceRecovery": "الاسترداد والفائض",
       "changeOrganization": "المؤسسة الحالية: {{name}}. تغيير المؤسسة.",
-      "platformSettings": "الإعدادات"
+      "platformSettings": "الإعدادات",
+      "financialCases": "الملفات المالية",
+      "financialCase": "الملف"
     },
     "context": {
       "label": "نطاق الإدارة",
@@ -534,7 +538,9 @@
         "operatorBlocked": "حُظر مشغّل",
         "operatorUnblocked": "رُفع الحظر عن مشغّل",
         "operatorCreated": "تم إنشاء مشغّل",
-        "platformUpdated": "أُعيدت تسمية المنصة"
+        "platformUpdated": "أُعيدت تسمية المنصة",
+        "joinCodeCreated": "أُنشئ رمز انضمام",
+        "joinCodeRevoked": "أُلغي رمز انضمام"
       },
       "auditLog": "سجل التدقيق",
       "companyLevel": "الشركة"
@@ -681,7 +687,9 @@
       "operatorAssigned": "تم تعيين مشغّل",
       "operatorUnassigned": "أُزيل وصول مشغّل",
       "platformCreated": "تم إنشاء منصة",
-      "platformUpdated": "أُعيدت تسمية المنصة"
+      "platformUpdated": "أُعيدت تسمية المنصة",
+      "joinCodeCreated": "أُنشئ رمز انضمام",
+      "joinCodeRevoked": "أُلغي رمز انضمام"
     },
     "states": {
       "checking": "جارٍ فتح المنصة",
@@ -1327,13 +1335,128 @@
       "membershipRevoked": "تم سحب عضوية",
       "adminGranted": "تم منح دور مسؤول المؤسسة",
       "adminRemoved": "تمت إزالة دور مسؤول المؤسسة",
-      "simulated": "محاكى"
+      "simulated": "محاكى",
+      "joinCodeCreated": "أُنشئ رمز انضمام",
+      "joinCodeRevoked": "أُلغي رمز انضمام"
     },
     "footnote": "تُحتسب العضويات لكل مؤسسة؛ يمكن لشخص واحد أن يملك عضويات في عدة مؤسسات.",
     "eligibility": {
       "notVerified": "الأهلية غير متحقَّق منها",
       "source": "تقرّرها Nawara Core لكل طلب",
       "notVerifiedDetail": "تقرّر Nawara Core كل طلب مساعدة بناءً على بياناتها الخاصة بالعضوية والقيود والفوترة والكتالوج والرسوم. لا يملك Admin أيًّا منها، لذلك لا يعرض أي أهلية."
+    },
+    "joinCodes": {
+      "open": "رموز الانضمام",
+      "title": "رموز الانضمام",
+      "createTab": "رمز جديد",
+      "manageTab": "إدارة الرموز",
+      "simulated": "نسخة تجريبية: الرمز محاكى؛ لا تُستدعى أي خدمة من Nawara Core.",
+      "empty": "لا توجد رموز انضمام بعد.",
+      "loading": "جارٍ تحميل رموز الانضمام…",
+      "error": "تعذّر تحميل رموز الانضمام.",
+      "notInBuild": "رموز الانضمام غير متاحة في هذا الإصدار.",
+      "footnote": "يُعرض نص الرمز مرة واحدة فقط عند إنشائه. بعد ذلك تُعرض تفاصيله فقط.",
+      "uncertainNote": "ربما أُنشئ رمز لكن الرد فُقد: لا يمكن عرض هذا الرمز مجددًا. ألغِه إن لم تكن متأكدًا.",
+      "createdUnseen": "أُنشئ رمز انضمام لكن نافذته كانت مغلقة، فلا يمكن عرضه. ألغِه إن لم يكن مطلوبًا.",
+      "notCreated": "لم يُنشأ رمز انضمام لـ«{{name}}».",
+      "notRevoked": "لم يُلغَ رمز انضمام «{{name}}».",
+      "revoked": "أُلغي رمز الانضمام. لم يعد يعمل.",
+      "create": {
+        "forOrganization": "للمؤسسة",
+        "purpose": "إنشاء رمز انضمام لـ«{{name}}»",
+        "stepUpNext": "بعد ذلك تؤكد بتطبيق المصادقة.",
+        "shownOnce": "يُعرض الرمز مرة واحدة. انسخه قبل الإغلاق.",
+        "continue": "متابعة",
+        "create": "إنشاء الرمز",
+        "verifyAndCreate": "التحقق والإنشاء",
+        "creating": "جارٍ إنشاء رمز الانضمام…",
+        "creatingShort": "جارٍ الإنشاء…",
+        "checkCodes": "التحقق من الرموز"
+      },
+      "form": {
+        "audienceLabel": "الجمهور",
+        "audienceHint": "التسمية التي يتوقعها تطبيق المنتج، مثل member. ابدأ بحرف لاتيني صغير؛ استخدم a–z أو 0–9 أو _ أو -. {{max}} حرفًا كحد أقصى. «admin» محجوز.",
+        "audienceRequired": "أدخل الجمهور.",
+        "audienceReserved": "«admin» محجوز. استخدم التسمية التي يتوقعها تطبيق المنتج.",
+        "audienceInvalid": "ابدأ بحرف لاتيني صغير ثم a–z أو 0–9 أو _ أو -، {{max}} حرفًا كحد أقصى.",
+        "approvalLabel": "يتطلب الموافقة",
+        "approvalHint": "من ينضم بهذا الرمز ينتظر قرار المؤسسة.",
+        "subscriptionLabel": "إشارة الاشتراك",
+        "subscriptionHint": "تطلب من تطبيق المنتج طلب اشتراك. مجرد إشارة: لا يفرض Nawara Core شيئًا بناءً عليها.",
+        "expiryLabel": "تنتهي الصلاحية بعد",
+        "expiryHint": "الرموز ليست دائمة أبدًا.",
+        "maxUsesLabel": "الحد الأقصى للاستخدام",
+        "maxUsesHint": "اختياري، من 1 إلى {{max}}. اتركه فارغًا لعدم التحديد.",
+        "maxUsesInvalid": "أدخل عددًا صحيحًا من 1 إلى {{max}} أو اتركه فارغًا."
+      },
+      "expiry": {
+        "week": "7 أيام",
+        "month": "30 يومًا",
+        "quarter": "90 يومًا",
+        "year": "365 يومًا"
+      },
+      "code": {
+        "title": "أُنشئ رمز الانضمام",
+        "warningTitle": "انسخ هذا الرمز الآن.",
+        "warningBody": "يُعرض مرة واحدة فقط ولا يمكن استرجاعه. شاركه مع الأشخاص الذين ينبغي أن ينضموا.",
+        "label": "رمز الانضمام",
+        "copy": "نسخ الرمز",
+        "copied": "تم النسخ",
+        "copiedStatus": "نُسخ الرمز إلى الحافظة.",
+        "copyFailed": "فشل النسخ. الرمز محدد: انسخه بنفسك.",
+        "done": "تم",
+        "closeTitle": "الإغلاق دون نسخ الرمز؟",
+        "closeBody": "لن يُعرض الرمز مجددًا.",
+        "closeAnyway": "الإغلاق على أي حال",
+        "backToCode": "العودة إلى الرمز",
+        "lostUncopied": "أُغلق رمز الانضمام قبل نسخه. لا يمكن عرضه مجددًا؛ ألغِه إن لم يكن مطلوبًا."
+      },
+      "list": {
+        "title": "رموز هذه المؤسسة",
+        "organization": "المؤسسة",
+        "audience": "الجمهور",
+        "approval": "الموافقة",
+        "approvalRequired": "مطلوبة",
+        "approvalNotRequired": "غير مطلوبة",
+        "subscription": "إشارة الاشتراك",
+        "subscriptionHinted": "مُرسلة إلى التطبيق",
+        "subscriptionNotHinted": "لا يوجد",
+        "uses": "الاستخدامات",
+        "usedOf": "{{used}} من {{max}}",
+        "usedUnlimited": "{{used}}، بلا حد",
+        "unlimited": "بلا حد",
+        "created": "أُنشئ",
+        "expires": "تنتهي صلاحيته",
+        "expiredOn": "انتهت صلاحيته",
+        "revokedOn": "أُلغي"
+      },
+      "status": {
+        "active": "نشط",
+        "expired": "منتهي الصلاحية",
+        "exhausted": "مستنفد",
+        "revoked": "ملغى"
+      },
+      "revoke": {
+        "open": "إلغاء",
+        "openContext": " الرمز الخاص بـ {{audience}} المُنشأ في {{date}}",
+        "title": "إلغاء رمز الانضمام هذا؟",
+        "body": "يتوقف الرمز عن العمل فورًا وبشكل نهائي. يحتفظ من انضموا بالفعل بعضويتهم.",
+        "stepUpNext": "بعد ذلك تؤكد بتطبيق المصادقة.",
+        "purpose": "إلغاء رمز انضمام لـ«{{name}}»",
+        "confirm": "إلغاء الرمز",
+        "verifyAndRevoke": "التحقق والإلغاء",
+        "revoking": "جارٍ إلغاء رمز الانضمام…",
+        "revokingShort": "جارٍ الإلغاء…",
+        "checkStatus": "التحقق من الحالة"
+      },
+      "failure": {
+        "createUnknown": "تعذّر التأكد من إنشاء الرمز. لا يُعاد إرسال شيء: تحقّق من الرموز. إن أُنشئ فلا يمكن عرض رمزه.",
+        "revokeUnknown": "تعذّر التأكد من إلغاء الرمز. لا يُعاد إرسال شيء: تحقّق من حالته.",
+        "createRefused": "تعذّر إنشاء الرمز: هذه المؤسسة غير متاحة لك.",
+        "revokeRefused": "لا يمكن إلغاء هذا الرمز: إنه ملغى بالفعل أو غير متاح لك.",
+        "rateLimited": "تغييرات كثيرة على الرموز في وقت قصير. حاول لاحقًا.",
+        "validation": "رفضت الخدمة هذه التفاصيل. تحقّق منها وحاول مجددًا."
+      }
     }
   },
   "auth": {
@@ -2623,7 +2746,8 @@
     },
     "related": {
       "label": "صفحات ذات صلة",
-      "assistance": "ملفات مساعدة المؤسسات"
+      "assistance": "ملفات مساعدة المؤسسات",
+      "financialCases": "الملفات المالية"
     },
     "provisional": "عرض مؤقت: لا تتيح خدمتا Payment وBilling في Nawara Core بعد قراءة للمالك. هذه المتابعات مصدرها سجلات تجريبية ولا تتضمن أي مبلغ.",
     "summary": "{{total}} متابعات دفع: {{failed}} فاشلة، {{awaiting}} تنتظر إجراءً.",
@@ -3447,7 +3571,9 @@
       "operatorCreated": "إنشاء حساب مشغّل",
       "operatorBlocked": "حظر حساب مشغّل",
       "operatorUnblocked": "رفع حظر حساب مشغّل",
-      "platformUpdated": "أُعيدت تسمية المنصة"
+      "platformUpdated": "أُعيدت تسمية المنصة",
+      "joinCodeCreated": "أُنشئ رمز انضمام",
+      "joinCodeRevoked": "أُلغي رمز انضمام"
     },
     "states": {
       "loading": "جارٍ تحميل النشاط…",
@@ -3820,6 +3946,113 @@
       "storedStatus": "الحالة المسجَّلة لدى Billing",
       "storedStatusLags": "غير محدَّثة: الحالة أعلاه مستمدة من التواريخ، لا من هذه الحالة المسجَّلة.",
       "illustrative": "بيانات تجريبية توضيحية. لا توفر Nawara Core بعد قراءةً للاشتراكات للمالك، ولا تدل الفترة النشطة على دفع تجديد."
+    }
+  },
+  "financialCases": {
+    "title": "الملفات المالية",
+    "subtitle": "ملفات التسوية ونزاعات الدفع وملفات الاسترداد الخاصة بمؤسساتك.",
+    "demoExplanation": "ملفات محاكاة من حقائق الدفع المشتركة في النسخة التجريبية، وليست بيانات مالية حقيقية",
+    "readOnly": "للقراءة فقط. لا يقدّم Admin أي تسوية أو استرداد أو قرار نزاع أو إجراء مالي آخر.",
+    "none": "لا يوجد",
+    "notInDemo": "غير متاح في هذه النسخة التجريبية",
+    "kind": {
+      "reconciliation": "ملف تسوية",
+      "dispute": "نزاع دفع",
+      "refund": "ملف استرداد"
+    },
+    "status": {
+      "open": "مفتوح",
+      "resolved": "مُسوّى",
+      "won": "مكسوب",
+      "lost": "مخسور",
+      "cancelled": "ملغى",
+      "completed": "مكتمل",
+      "unknown": "غير معروف"
+    },
+    "filter": {
+      "kind": "نوع الملف",
+      "anyKind": "كل الأنواع",
+      "status": "الحالة",
+      "anyStatus": "أي حالة",
+      "organization": "المؤسسة",
+      "anyOrganization": "كل المؤسسات",
+      "platform": "المنصة",
+      "anyPlatform": "كل المنصات",
+      "search": "البحث بالملف أو طلب الدفع أو المؤسسة"
+    },
+    "list": {
+      "title": "الملفات",
+      "caption": "الملفات المالية: الملف والنوع والحالة والمؤسسة والمنصة وطلب الدفع",
+      "count": "{{shown}} من {{total}} ملفات",
+      "empty": "لا توجد ملفات مالية.",
+      "noMatch": "لا يطابق أي ملف هذه المرشحات.",
+      "clear": "مسح المرشحات",
+      "case": "الملف",
+      "kind": "النوع",
+      "status": "الحالة",
+      "organization": "المؤسسة",
+      "platform": "المنصة",
+      "paymentRequest": "طلب الدفع",
+      "footnote": "لكل نوع حالاته الخاصة. الحالة هي ما سُجّل، وليست نتيجة مالية أبدًا."
+    },
+    "detail": {
+      "back": "كل الملفات المالية",
+      "identity": "الملف",
+      "kind": "النوع",
+      "recordedStatus": "الحالة المسجّلة",
+      "noSharedRequest": "لا يوجد طلب دفع مشترك مطابق",
+      "dates": "التواريخ",
+      "amounts": "المبالغ",
+      "payment": "حقائق الدفع",
+      "requestStatus": "حالة طلب الدفع",
+      "paymentStatus": "الدفعة",
+      "attempt": "المحاولة {{number}}",
+      "statusNotOutcome": "هذه الحالات كما سُجّلت. حالة الطلب هي رؤية Billing له، وليست نتيجة مالية.",
+      "collection": "التحصيل",
+      "captureVerified": "توجد حقيقة تحصيل موثّقة (بيانات تجريبية).",
+      "collectionUnknown": "غير معروف: لا توجد حقيقة تحصيل موثّقة. هذا لا يعني أنه لم يُحصَّل شيء.",
+      "provider": "أدلة مزوّد الدفع",
+      "observations": "ملاحظات المزوّد",
+      "observationsNote": "وردت من المزوّد ورُبطت بمحاولة. غير موثّقة.",
+      "verifiedFacts": "حقائق المزوّد الموثّقة",
+      "verifiedNote": "حقائق معاملات المزوّد الموسومة بأنها موثّقة (بيانات تجريبية).",
+      "noneRecorded": "لا شيء مسجّل",
+      "caseType": "نوع الملف",
+      "evidence": "الدليل",
+      "resolution": "التسوية",
+      "noResolution": "لا شيء مسجّل: الملف مفتوح.",
+      "noResolutionInAdmin": "من يحق له تسوية الملف قرار يعود إلى Nawara Core؛ لا يقدّم Admin أي تسوية.",
+      "lateSuccess": "نجاح متأخر",
+      "lateCaptureVerified": "تحصيل موثّق {{fact}}",
+      "lateCaptureNotVerified": "تحصيل غير موثّق",
+      "lateSuccessNote": "لا يغيّر النجاح المتأخر طلب الدفع: يحتفظ بحالته المسجّلة.",
+      "disputedCapture": "التحصيل المتنازع عليه",
+      "chargeback": "استرجاع المبلغ",
+      "chargebackVerified": "حقيقة استرجاع موثّقة",
+      "noChargeback": "لا توجد حقيقة استرجاع موثّقة",
+      "disputeNote": "نتيجة النزاع، كسبًا أو خسارة، لا تثبت أي استرداد أو سداد أو تحصيل.",
+      "refundAttempt": "محاولة استرداد",
+      "verifiedRefunds": "حقائق استرداد موثّقة",
+      "allocation": "التخصيص",
+      "allocationNotRepresented": "غير ممثَّل في هذه النسخة التجريبية",
+      "refundNote": "ملف الاسترداد أو محاولته ليس أموالًا مُعادة؛ وحدها حقيقة استرداد موثّقة دليل على ذلك.",
+      "history": "السجل",
+      "historyUnavailable": "غير متاح: لا تسجّل هذه النسخة التجريبية أي سجل للملفات المالية."
+    },
+    "reference": {
+      "notInSharedFacts": "غير موجود في حقائق الدفع المشتركة",
+      "viewCases": "الملفات المالية"
+    },
+    "states": {
+      "loading": "جارٍ تحميل الملفات المالية",
+      "errorTitle": "تعذّر تحميل الملفات المالية",
+      "errorDescription": "هذا لا يعني عدم وجود ملفات. حاول مجددًا بعد قليل.",
+      "retry": "حاول مجددًا",
+      "notInBuildTitle": "غير متاح في هذا الإصدار",
+      "notInBuildDescription": "يقدّم Nawara Core هذه القراءات في بيئة التطوير والمحاكاة فقط. لا يُعرض أي ملف مالي حقيقي.",
+      "forbiddenDescription": "الملفات المالية من صلاحية مالك الشركة.",
+      "notFoundTitle": "الملف غير موجود",
+      "notFoundDescription": "ربما لا يوجد، أو لا يخص شركتك."
     }
   }
 }

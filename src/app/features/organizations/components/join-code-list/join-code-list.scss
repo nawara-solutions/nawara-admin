@@ -1,0 +1,79 @@
+// An Organization's join codes (M3): the invitation list's look (P3b-S3 design), metadata only.
+:host {
+  display: grid;
+  gap: var(--nw-space-4);
+}
+
+.join-code-list__title {
+  font-size: var(--nw-text-size-md);
+
+  &:focus-visible {
+    outline: 2px solid var(--nw-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.join-code-list__items {
+  display: grid;
+  gap: var(--nw-space-3);
+}
+
+.join-code-list__item {
+  display: grid;
+  gap: var(--nw-space-3);
+  padding: var(--nw-space-4);
+  border: 1px solid var(--nw-border-subtle);
+  border-radius: var(--nw-radius-md);
+  background: var(--nw-surface-raised);
+}
+
+.join-code-list__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nw-space-2);
+}
+
+.join-code-list__audience {
+  font-family: var(--nw-font-mono);
+  font-weight: var(--nw-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.join-code-list__facts {
+  display: grid;
+  gap: var(--nw-space-1);
+  font-size: var(--nw-text-size-sm);
+
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--nw-space-1) var(--nw-space-3);
+  }
+
+  dt {
+    color: var(--nw-text-secondary);
+  }
+}
+
+.join-code-list__revoke {
+  justify-self: start;
+}
+
+.join-code-list__note,
+.join-code-list__muted {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nw-space-2);
+  color: var(--nw-text-secondary);
+  font-size: var(--nw-text-size-sm);
+}
+
+.join-code-list__note {
+  padding: var(--nw-space-3);
+  border-radius: var(--nw-radius-md);
+  background: var(--nw-status-warning-bg);
+  color: var(--nw-status-warning-fg);
+}

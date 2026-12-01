@@ -1,0 +1,341 @@
+@let view = facade.view();
+<a class="financial-case__back" routerLink="/billing/cases" queryParamsHandling="preserve">
+  <nw-icon name="arrow-left" size="sm" />{{ 'financialCases.detail.back' | transloco }}
+</a>
+@switch (view.status) {
+  @case ('ready') {
+    @let detail = view.data;
+    @let row = detail.row;
+    <header class="financial-case__header">
+      <div>
+        <p class="financial-case__muted">{{ kindKeys[row.kind] | transloco }}</p>
+        <h1 class="nw-page-title">
+          <code translate="no">{{ row.id }}</code>
+        </h1>
+      </div>
+      <nw-status-badge [tone]="statusTone(row.status)">{{
+        statusKey(row.status) | transloco
+      }}</nw-status-badge>
+      @if (isDemo()) {
+        <span class="financial-case__demo">
+          <nw-icon name="flask-conical" size="sm" />{{ 'shell.demo.badge' | transloco }}
+        </span>
+      }
+    </header>
+    <p class="financial-case__note" role="note">
+      <nw-icon name="info" size="sm" />{{ 'financialCases.readOnly' | transloco }}
+    </p>
+
+    <section class="financial-case__card" aria-labelledby="case-identity" data-identity>
+      <h2 id="case-identity">{{ 'financialCases.detail.identity' | transloco }}</h2>
+      <dl class="financial-case__facts">
+        <div>
+          <dt>{{ 'financialCases.detail.kind' | transloco }}</dt>
+          <dd>
+            {{ kindKeys[row.kind] | transloco }}
+            @if (row.kind === 'reconciliation') {
+              · <code translate="no">{{ row.caseType }}</code>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'financialCases.detail.recordedStatus' | transloco }}</dt>
+          <dd>
+            <code translate="no">{{ row.status }}</code>
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'financialCases.list.organization' | transloco }}</dt>
+          <dd>
+            <a [routerLink]="organizationPath(row.platform.id, row.organizationId)"
+              ><bdi>{{ row.organizationName }}</bdi></a
+            >
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'financialCases.list.platform' | transloco }}</dt>
+          <dd>
+            <a [routerLink]="platformPath(row.platform.id)"
+              ><bdi>{{ row.platform.name }}</bdi></a
+            >
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'financialCases.list.paymentRequest' | transloco }}</dt>
+          <dd data-request>
+            @if (detail.request) {
+              <code translate="no">{{ detail.request.id }}</code>
+            } @else {
+              {{ 'financialCases.detail.noSharedRequest' | transloco }}
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'financialCases.detail.dates' | transloco }}</dt>
+          <dd class="financial-case__muted">{{ 'financialCases.notInDemo' | transloco }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'financialCases.detail.amounts' | transloco }}</dt>
+          <dd class="financial-case__muted">{{ 'financialCases.notInDemo' | transloco }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="financial-case__card" aria-labelledby="case-payment" data-payment>
+      <h2 id="case-payment">{{ 'financialCases.detail.payment' | transloco }}</h2>
+      @if (detail.request) {
+        <dl class="financial-case__facts">
+          <div>
+            <dt>{{ 'financialCases.detail.requestStatus' | transloco }}</dt>
+            <dd>
+              <code translate="no">{{ detail.request.status }}</code>
+            </dd>
+          </div>
+          @for (payment of detail.payments; track payment.id) {
+            <div>
+              <dt>{{ 'financialCases.detail.paymentStatus' | transloco }}</dt>
+              <dd>
+                <code translate="no">{{ payment.id }}</code> ·
+                <code translate="no">{{ payment.status }}</code>
+              </dd>
+            </div>
+          }
+          @for (attempt of detail.attempts; track attempt.id) {
+            <div>
+              <dt>
+                {{ 'financialCases.detail.attempt' | transloco: { number: attempt.attemptNumber } }}
+              </dt>
+              <dd>
+                <code translate="no">{{ attempt.status }}</code>
+                @if (attempt.failureClass) {
+                  · <code translate="no">{{ attempt.failureClass }}</code>
+                }
+              </dd>
+            </div>
+          }
+        </dl>
+        <p class="financial-case__muted">
+          {{ 'financialCases.detail.statusNotOutcome' | transloco }}
+        </p>
+      } @else {
+        <p class="financial-case__muted">
+          {{ 'financialCases.detail.noSharedRequest' | transloco }}
+        </p>
+      }
+      <div class="financial-case__collection" data-collection [attr.data-state]="detail.collection">
+        <strong>{{ 'financialCases.detail.collection' | transloco }}</strong>
+        @if (detail.collection === 'captureVerified') {
+          <span>{{ 'financialCases.detail.captureVerified' | transloco }}</span>
+        } @else {
+          <span>{{ 'financialCases.detail.collectionUnknown' | transloco }}</span>
+        }
+      </div>
+    </section>
+
+    <section class="financial-case__card" aria-labelledby="case-provider" data-provider>
+      <h2 id="case-provider">{{ 'financialCases.detail.provider' | transloco }}</h2>
+      <div class="financial-case__split">
+        <div data-observations>
+          <h3>{{ 'financialCases.detail.observations' | transloco }}</h3>
+          <p class="financial-case__muted">
+            {{ 'financialCases.detail.observationsNote' | transloco }}
+          </p>
+          @if (detail.observations.length === 0) {
+            <p class="financial-case__muted">
+              {{ 'financialCases.detail.noneRecorded' | transloco }}
+            </p>
+          } @else {
+            <ul role="list">
+              @for (o of detail.observations; track o.id) {
+                <li>
+                  <code translate="no">{{ o.id }}</code> · <code translate="no">{{ o.state }}</code>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+        <div data-verified>
+          <h3>{{ 'financialCases.detail.verifiedFacts' | transloco }}</h3>
+          <p class="financial-case__muted">
+            {{ 'financialCases.detail.verifiedNote' | transloco }}
+          </p>
+          @if (detail.verifiedFacts.length === 0) {
+            <p class="financial-case__muted">
+              {{ 'financialCases.detail.noneRecorded' | transloco }}
+            </p>
+          } @else {
+            <ul role="list">
+              @for (f of detail.verifiedFacts; track f.id) {
+                <li>
+                  <code translate="no">{{ f.id }}</code> ·
+                  <code translate="no">{{ f.kind }}</code> ·
+                  <code translate="no">{{ f.source }}</code>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+    </section>
+
+    @if (detail.reconciliation; as r) {
+      <section
+        class="financial-case__card"
+        aria-labelledby="case-reconciliation"
+        data-reconciliation
+      >
+        <h2 id="case-reconciliation">{{ 'financialCases.kind.reconciliation' | transloco }}</h2>
+        <dl class="financial-case__facts">
+          <div>
+            <dt>{{ 'financialCases.detail.caseType' | transloco }}</dt>
+            <dd>
+              <code translate="no">{{ r.caseType }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>{{ 'financialCases.detail.evidence' | transloco }}</dt>
+            <dd>
+              <code translate="no">{{ r.evidenceKey }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>{{ 'financialCases.detail.resolution' | transloco }}</dt>
+            <dd data-resolution>
+              @if (r.resolutionKind) {
+                <code translate="no">{{ r.resolutionKind }}</code>
+              } @else {
+                {{ 'financialCases.detail.noResolution' | transloco }}
+              }
+            </dd>
+          </div>
+          @for (l of r.lateSuccesses; track l.id) {
+            <div data-late-success>
+              <dt>{{ 'financialCases.detail.lateSuccess' | transloco }}</dt>
+              <dd>
+                <code translate="no">{{ l.id }}</code> ·
+                {{
+                  (l.verifiedCaptureFactId
+                    ? 'financialCases.detail.lateCaptureVerified'
+                    : 'financialCases.detail.lateCaptureNotVerified'
+                  ) | transloco: { fact: l.verifiedCaptureFactId }
+                }}
+              </dd>
+            </div>
+          }
+        </dl>
+        @if (r.lateSuccesses.length > 0) {
+          <p class="financial-case__muted">
+            {{ 'financialCases.detail.lateSuccessNote' | transloco }}
+          </p>
+        }
+        <p class="financial-case__muted">
+          {{ 'financialCases.detail.noResolutionInAdmin' | transloco }}
+        </p>
+      </section>
+    }
+    @if (detail.dispute; as dispute) {
+      <section class="financial-case__card" aria-labelledby="case-dispute" data-dispute>
+        <h2 id="case-dispute">{{ 'financialCases.kind.dispute' | transloco }}</h2>
+        <dl class="financial-case__facts">
+          <div>
+            <dt>{{ 'financialCases.detail.disputedCapture' | transloco }}</dt>
+            <dd>
+              <code translate="no">{{ dispute.captureFactId }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>{{ 'financialCases.detail.chargeback' | transloco }}</dt>
+            <dd data-chargeback>
+              @if (dispute.chargebackFactId) {
+                {{ 'financialCases.detail.chargebackVerified' | transloco }}
+                <code translate="no">{{ dispute.chargebackFactId }}</code>
+              } @else {
+                {{ 'financialCases.detail.noChargeback' | transloco }}
+              }
+            </dd>
+          </div>
+        </dl>
+        <p class="financial-case__muted">{{ 'financialCases.detail.disputeNote' | transloco }}</p>
+      </section>
+    }
+    @if (detail.refund; as refund) {
+      <section class="financial-case__card" aria-labelledby="case-refund" data-refund>
+        <h2 id="case-refund">{{ 'financialCases.kind.refund' | transloco }}</h2>
+        <dl class="financial-case__facts">
+          @for (a of refund.attempts; track a.id) {
+            <div>
+              <dt>{{ 'financialCases.detail.refundAttempt' | transloco }}</dt>
+              <dd>
+                <code translate="no">{{ a.id }}</code> · <code translate="no">{{ a.status }}</code>
+              </dd>
+            </div>
+          }
+          <div>
+            <dt>{{ 'financialCases.detail.verifiedRefunds' | transloco }}</dt>
+            <dd data-verified-refunds>
+              @if (refund.verifiedRefundFactIds.length > 0) {
+                @for (id of refund.verifiedRefundFactIds; track id) {
+                  <code translate="no">{{ id }}</code>
+                }
+              } @else {
+                {{ 'financialCases.detail.noneRecorded' | transloco }}
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>{{ 'financialCases.detail.allocation' | transloco }}</dt>
+            <dd data-allocation>
+              {{ 'financialCases.detail.allocationNotRepresented' | transloco }}
+            </dd>
+          </div>
+        </dl>
+        <p class="financial-case__muted">{{ 'financialCases.detail.refundNote' | transloco }}</p>
+      </section>
+    }
+
+    <section class="financial-case__card" aria-labelledby="case-history" data-history>
+      <h2 id="case-history">{{ 'financialCases.detail.history' | transloco }}</h2>
+      <p class="financial-case__muted">
+        {{ 'financialCases.detail.historyUnavailable' | transloco }}
+      </p>
+    </section>
+  }
+  @case ('notFound') {
+    <nw-data-state
+      state="empty"
+      data-not-found
+      [title]="'financialCases.states.notFoundTitle' | transloco"
+      [description]="'financialCases.states.notFoundDescription' | transloco"
+    />
+  }
+  @case ('notInBuild') {
+    <nw-data-state
+      state="empty"
+      [title]="'financialCases.states.notInBuildTitle' | transloco"
+      [description]="'financialCases.states.notInBuildDescription' | transloco"
+    />
+  }
+  @case ('error') {
+    <nw-data-state
+      state="error"
+      [title]="'financialCases.states.errorTitle' | transloco"
+      [description]="'financialCases.states.errorDescription' | transloco"
+    >
+      <div nwDataStateActions>
+        <button nw-button variant="secondary" type="button" (click)="facade.reload()">
+          <nw-icon name="refresh-cw" size="sm" />{{ 'financialCases.states.retry' | transloco }}
+        </button>
+      </div>
+    </nw-data-state>
+  }
+  @case ('forbidden') {
+    <nw-data-state
+      state="empty"
+      [title]="'shell.pages.forbidden.title' | transloco"
+      [description]="'financialCases.states.forbiddenDescription' | transloco"
+    />
+  }
+  @default {
+    <nw-data-state state="loading" [title]="'financialCases.states.loading' | transloco" />
+  }
+}

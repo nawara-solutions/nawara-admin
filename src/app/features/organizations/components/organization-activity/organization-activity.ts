@@ -20,6 +20,8 @@ export const ORGANIZATION_ACTIVITY_ACTIONS = {
     icon: 'circle-x',
     key: 'organizations.activity.adminInvitationRevoked',
   },
+  'join_code.created': { icon: 'key-round', key: 'organizations.activity.joinCodeCreated' },
+  'join_code.revoked': { icon: 'circle-x', key: 'organizations.activity.joinCodeRevoked' },
   'membership.approved': { icon: 'user-plus', key: 'organizations.activity.membershipApproved' },
   'membership.rejected': { icon: 'circle-x', key: 'organizations.activity.membershipRejected' },
   'membership.revoked': { icon: 'shield-off', key: 'organizations.activity.membershipRevoked' },
