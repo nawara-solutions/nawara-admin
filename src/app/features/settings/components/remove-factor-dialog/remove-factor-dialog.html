@@ -140,43 +140,20 @@
             >{{ verifyProblems[problem] | transloco }}</nw-inline-alert
           >
         }
-        @let codeErrorKey = codeError();
-        <nw-form-field
-          [label]="'settings.security.remove.proofLabel' | transloco"
-          [hint]="'settings.security.remove.proofHint' | transloco"
-          [error]="codeErrorKey ? (codeErrorKey | transloco) : undefined"
+        <adm-step-up-verification
+          [choice]="flow.verification"
+          describedByRef="remove-factor-purpose"
+          [codeLabel]="'settings.security.remove.proofLabel' | transloco"
+          [codeHint]="'settings.security.remove.proofHint' | transloco"
+          codeFormatError="settings.security.remove.proofFormat"
           [errorRef]="
             current.phase === 'verifying' && current.problem === 'proofRefused'
               ? 'remove-factor-proof-banner'
               : undefined
           "
-        >
-          <input
-            #codeInput
-            nwControl
-            class="remove-factor__code"
-            type="text"
-            name="step-up-code"
-            inputmode="numeric"
-            autocomplete="one-time-code"
-            spellcheck="false"
-            maxlength="7"
-            dir="ltr"
-            aria-describedby="remove-factor-purpose"
-            [value]="code()"
-            [readOnly]="verifyBusy()"
-            (input)="onCode($event)"
-          />
-        </nw-form-field>
-        @if (demoCode(); as demo) {
-          <p class="remove-factor__demo" role="note" data-demo-note>
-            <nw-icon name="flask-conical" size="sm" />
-            <span>
-              <strong>{{ 'actions.stepUp.demoTitle' | transloco }}</strong>
-              {{ 'actions.stepUp.demoNote' | transloco: { code: demo } }}
-            </span>
-          </p>
-        }
+          [busy]="verifyBusy()"
+          (proof)="flow.verify($event)"
+        />
         @if (current.phase === 'removing') {
           <p class="remove-factor__status" role="status" data-removing>
             <nw-spinner />{{ 'settings.security.remove.removing' | transloco }}

@@ -23,8 +23,8 @@ export type AccountSecurityView =
       /** Confirmed factors first, then unfinished setups; each group in its order of creation. */
       readonly factors: readonly SecurityFactor[];
       readonly confirmedCount: number;
-      /** A confirmed authenticator exists: the one factor S4b can confirm "it's you" with (passkeys: later). */
-      readonly hasAuthenticator: boolean;
+      /** A confirmed factor exists, so the owner can confirm "it's you" (the shared chooser, M5). */
+      readonly canConfirm: boolean;
     };
 
 /**
@@ -35,6 +35,7 @@ export type AccountSecurityView =
  */
 export type AccountSecurityNotice =
   | 'added'
+  | 'passkeyAdded'
   | 'cancelled'
   | 'keySaved'
   | 'keyNotSaved'
@@ -85,7 +86,7 @@ export class AccountSecurityFacade {
           status: 'ready',
           factors,
           confirmedCount: factors.filter((f) => f.confirmed).length,
-          hasAuthenticator: factors.some((f) => f.type === 'totp' && f.confirmed),
+          canConfirm: factors.some((f) => f.confirmed),
         };
       }
       case 'empty':

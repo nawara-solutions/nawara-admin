@@ -48,15 +48,9 @@
   }
 }
 
-.join-codes__otp,
 .join-codes__code {
   font-family: var(--nw-font-mono);
   text-align: center;
-}
-
-.join-codes__otp {
-  font-size: var(--nw-text-size-xl);
-  letter-spacing: 0.3em;
 }
 
 .join-codes__code {

@@ -82,7 +82,7 @@
     </button>
   </form>
 
-  <!-- Other sign-in methods: the working code (operators); owner recovery stays deferred, focusable and saying why. -->
+  <!-- Other sign-in methods: the working code (operators); owner recovery, simulated in demo builds (M5). -->
   <div class="sign-in__divider" aria-hidden="true">
     <span class="sign-in__rule"></span>
     <span>{{ 'auth.signIn.or' | transloco }}</span>
@@ -99,18 +99,24 @@
     <span>{{ 'auth.signIn.workingCode' | transloco }}</span>
   </a>
   <p class="sign-in__recover">
-    <span class="sign-in__deferred">
-      <button
-        type="button"
-        class="sign-in__link"
-        aria-disabled="true"
-        aria-describedby="sign-in-recovery-note"
-      >
-        {{ 'auth.signIn.recover' | transloco }}
-      </button>
-      <span id="sign-in-recovery-note" class="sign-in__tooltip" role="tooltip">{{
-        'auth.signIn.recoverUnavailable' | transloco
-      }}</span>
-    </span>
+    @if (isDemo()) {
+      <a class="sign-in__link" routerLink="/login/recovery" data-recovery-link>{{
+        'auth.signIn.recover' | transloco
+      }}</a>
+    } @else {
+      <span class="sign-in__deferred">
+        <button
+          type="button"
+          class="sign-in__link"
+          aria-disabled="true"
+          aria-describedby="sign-in-recovery-note"
+        >
+          {{ 'auth.signIn.recover' | transloco }}
+        </button>
+        <span id="sign-in-recovery-note" class="sign-in__tooltip" role="tooltip">{{
+          'auth.signIn.recoverUnavailable' | transloco
+        }}</span>
+      </span>
+    }
   </p>
 </adm-auth-card>

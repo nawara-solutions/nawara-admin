@@ -1,5 +1,6 @@
+import { StepUpChoice, stepUpChoice } from '../../../core/auth/step-up-choice';
 import { DialogRef } from '@angular/cdk/dialog';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, Injector, inject, runInInjectionContext } from '@angular/core';
 import { AuthSession } from '../../../core/auth/auth-session';
 import { financialDecision } from '../../../core/authorization/financial-authority';
 import {
@@ -7,7 +8,10 @@ import {
   FinancialAuthorizationRunOptions,
   FinancialRunContext,
 } from '../../../core/authorization/financial-authorization-run';
-import { ReceiptOperation } from '../../../core/authorization/purpose-registry';
+import {
+  RECEIPT_OPERATION_PURPOSE,
+  ReceiptOperation,
+} from '../../../core/authorization/purpose-registry';
 import { AuthorizationReceiptGateway } from '../../../core/authorization/receipt.gateway';
 import { ReceiptIssueRequest } from '../../../core/authorization/receipt.model';
 import { ReceiptStepUpGateway } from '../../../core/authorization/receipt-step-up.gateway';
@@ -66,6 +70,8 @@ export interface FinancialAuthorizationDialogData<O extends ReceiptOperation = R
   readonly gate: AuthorizationGate;
   readonly run: FinancialAuthorizationControls<O>;
   readonly reconcilable: boolean;
+  /** The factors the owner may prove this one receipt purpose with (M5). */
+  readonly verification: StepUpChoice;
   readonly simulatedConsumer: boolean;
   /**
    * The run's context, read from the opener's session and scope (signals). The dialog watches it so that a sign-out, another
@@ -88,6 +94,7 @@ const scopeKey = (scope: AdminScope): string =>
 export class FinancialAuthorizationDialogs {
   private readonly session = inject(AuthSession);
   private readonly scope = inject(ScopeContext);
+  private readonly injector = inject(Injector);
   private readonly stepUp = inject(ReceiptStepUpGateway);
   private readonly receipts = inject(AuthorizationReceiptGateway);
   private readonly uncertain = inject(UncertainFinancialTargets);
@@ -136,6 +143,9 @@ export class FinancialAuthorizationDialogs {
       gate: this.gate(request.operation),
       run,
       reconcilable: request.reconcile !== undefined,
+      verification: runInInjectionContext(this.injector, () =>
+        stepUpChoice(this.stepUp, () => RECEIPT_OPERATION_PURPOSE[request.operation]),
+      ),
       simulatedConsumer: request.simulatedConsumer === true,
       context: this.context,
     };

@@ -12,6 +12,8 @@ import {
   DEMO_TOTP_CODE,
   DEMO_TOTP_SECRET,
 } from '../../../core/auth/auth.fixtures';
+import { AuthGateway } from '../../../core/auth/auth.gateway';
+import { MockAuthGateway } from '../../../core/auth/auth.mock';
 import { DemoAuthState } from '../../../core/auth/auth.mock-state';
 import { AuthSession } from '../../../core/auth/auth-session';
 import { StepUpGateway } from '../../../core/auth/step-up.gateway';
@@ -115,6 +117,7 @@ async function render(
               : UnavailableAccountSecurityGateway,
       },
       { provide: StepUpGateway, useClass: MockStepUpGateway },
+      { provide: AuthGateway, useClass: MockAuthGateway },
       AccountSecurityFacade,
     ],
   });
@@ -230,11 +233,42 @@ describe('Settings → Security (P9-S4a)', { timeout: 15_000 }, () => {
     expect(page).not.toMatch(
       /(?<!not )guarantees? that you can recover|you will be able to recover|your secret key (is|was) (set|issued|generated)/i,
     );
-    expect(page).toContain(t.overview.passkeyUnavailable);
-    expect(page).toContain(t.overview.recoveryUnavailable);
+    // Demo builds offer the labelled simulations instead (M5).
+    expect(page).toContain(t.addPasskey.title);
+    expect(page).toContain(t.cancelRecovery.body);
+    expect(element.querySelector('[data-unavailable]')).toBeNull();
   });
 
-  it('offers three actions as links, a Remove per confirmed factor, and no form (P9-S4b to P9-S4e)', async () => {
+  it('outside demo builds, says neither is available and offers no control for them (M5)', async () => {
+    const { element } = await render(owner, {
+      before: () => void vi.spyOn(TestBed.inject(AuthSession), 'isDemo').mockReturnValue(false),
+    });
+    const page = text(element);
+    expect(page).toContain(t.overview.passkeyUnavailable);
+    expect(page).toContain(t.overview.recoveryUnavailable);
+    expect(element.querySelector('[data-add-passkey], [data-cancel-recovery]')).toBeNull();
+  });
+
+  it('cancels a pending recovery with the same answer whether or not one was pending (M5)', async () => {
+    for (const pending of [false, true]) {
+      TestBed.resetTestingModule();
+      const { element, settle } = await render();
+      const state = TestBed.inject(DemoAuthState);
+      const before = structuredClone(state.ownerFactors.get(owner.userId));
+      const signedIn = state.signedIn();
+      if (pending) state.startRecovery(owner.userId, 'digest', Date.now());
+      element.querySelector<HTMLButtonElement>('[data-cancel-recovery] button')?.click();
+      await settle();
+      expect(text(element.querySelector('[data-cancel-result]'))).toBe(
+        'If a recovery was pending, it has been cancelled.',
+      );
+      expect(state.pendingRecovery('digest', Date.now())).toBeNull();
+      expect(state.ownerFactors.get(owner.userId)).toEqual(before);
+      expect(state.signedIn()).toBe(signedIn);
+    }
+  });
+
+  it('offers its actions as links, a Remove per confirmed factor, the recovery cancellation and no form (P9-S4b to M5)', async () => {
     const { element } = await render();
     const controls = [
       ...element.querySelectorAll('button, a, input, textarea, select, form, [contenteditable]'),
@@ -249,8 +283,10 @@ describe('Settings → Security (P9-S4a)', { timeout: 15_000 }, () => {
       ['BUTTON', `Remove ${t.factors.totp}`, t.overview.protected],
       ['BUTTON', `Remove ${t.factors.webauthn}`, t.remove.button],
       ['A', '/settings/security/add-authenticator', t.add.action],
+      ['A', '/settings/security/add-passkey', t.addPasskey.title],
       ['A', '/settings/security/password', t.password.action],
       ['A', '/settings/security/secret-key', t.secretKey.action],
+      ['BUTTON', null, t.cancelRecovery.action],
     ]);
   });
 
@@ -267,21 +303,24 @@ describe('Settings → Security (P9-S4a)', { timeout: 15_000 }, () => {
     expect(t.unavailable).not.toHaveProperty('secretKey');
   });
 
-  it('a passkey-only owner sees the action disabled, with the reason as its description (P9-S4b)', async () => {
+  it('an owner with no confirmed factor sees the action disabled, with the reason as its description (P9-S4b)', async () => {
     Scripted.answer = {
       factors: [
-        { id: 'p', type: 'webauthn', confirmed: true, createdAt: null, lastUsedAt: null },
+        { id: 'p', type: 'webauthn', confirmed: false, createdAt: null, lastUsedAt: null },
         { id: 'u', type: 'totp', confirmed: false, createdAt: null, lastUsedAt: null },
       ],
     };
     const { element } = await render(owner, { gateway: 'scripted' });
-    expect(element.querySelector('a')).toBeNull();
+    // Only the simulated first passkey, which needs no confirmation, as in Core (M5).
+    expect([...element.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/settings/security/add-passkey',
+    ]);
     const button = element.querySelector<HTMLButtonElement>('[data-add] button');
     expect(button?.disabled).toBe(true);
     const reason = element.querySelector('[data-add-unavailable]');
     expect(button?.getAttribute('aria-describedby')).toBe(reason?.id);
     expect(text(reason)).toBe(t.add.needsAuthenticator);
-    // the same limitation for a new secret key (P9-S4c): no passkey confirmation yet, never a fallback
+    // the same for a new secret key (P9-S4c): a factor must confirm it, never a fallback
     const keyButton = element.querySelector<HTMLButtonElement>('[data-secret-key-action] button');
     expect(keyButton?.disabled).toBe(true);
     const keyReason = element.querySelector('[data-secret-key-unavailable]');
@@ -323,7 +362,7 @@ describe('Settings → Security (P9-S4a)', { timeout: 15_000 }, () => {
     expect(t.secretKey.notices.saved).not.toMatch(/recover/i);
   });
 
-  it('the password card: a link for an owner with an authenticator, disabled with the reason otherwise (P9-S4e)', async () => {
+  it('the password card: a link for an owner with a confirmed factor, disabled with the reason otherwise (P9-S4e)', async () => {
     const { element } = await render();
     const card = element.querySelector('[data-password-card]');
     expect(text(card?.querySelector('h4'))).toBe(t.password.cardTitle);
@@ -331,7 +370,7 @@ describe('Settings → Security (P9-S4a)', { timeout: 15_000 }, () => {
     expect(t.unavailable).not.toHaveProperty('password');
     TestBed.resetTestingModule();
     Scripted.answer = {
-      factors: [{ id: 'p', type: 'webauthn', confirmed: true, createdAt: null, lastUsedAt: null }],
+      factors: [{ id: 'p', type: 'webauthn', confirmed: false, createdAt: null, lastUsedAt: null }],
     };
     const passkeys = await render(owner, { gateway: 'scripted' });
     const button = passkeys.element.querySelector<HTMLButtonElement>(

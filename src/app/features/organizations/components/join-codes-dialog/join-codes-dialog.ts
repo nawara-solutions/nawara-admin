@@ -19,6 +19,7 @@ import { filter } from 'rxjs';
 import { APP_ENVIRONMENT } from '../../../../core/config/app-environment';
 import { organizationPath } from '../../../../core/context/scope-context';
 import { NwDatePipe, NwNumberPipe } from '../../../../shared/format/format.pipes';
+import { StepUpVerification } from '../../../../shared/step-up/step-up-verification';
 import { NwButton } from '../../../../shared/ui/button/button';
 import { NwCheckbox } from '../../../../shared/ui/checkbox/checkbox';
 import { NwDialog } from '../../../../shared/ui/dialog/dialog';
@@ -79,6 +80,7 @@ type CopyState = 'idle' | 'copied' | 'failed';
 @Component({
   selector: 'adm-join-codes-dialog',
   imports: [
+    StepUpVerification,
     TranslocoPipe,
     JoinCodeList,
     NwButton,
@@ -118,7 +120,6 @@ export class JoinCodesDialog {
   protected readonly requiresSubscription = signal(false);
   protected readonly expiry = signal<JoinCodeExpiry>(DEFAULT_JOIN_CODE_EXPIRY);
   protected readonly maxUses = signal('');
-  protected readonly stepUpCode = signal('');
   private readonly submitted = signal(false);
   /** The last request sent: "Try again" after a refusal that applied nothing sends it again (verified again). */
   private lastInput: CreateJoinCodeInput | null = null;
@@ -130,7 +131,7 @@ export class JoinCodesDialog {
   /** The person closed knowingly ("Close anyway"), so no warning toast follows. */
   private acknowledged = false;
 
-  private readonly codeInput = viewChild<ElementRef<HTMLInputElement>>('codeInput');
+  private readonly verification = viewChild(StepUpVerification);
   private readonly joinCodeField = viewChild<ElementRef<HTMLInputElement>>('joinCodeField');
   private readonly mainButton = viewChild('mainButton', { read: ElementRef<HTMLButtonElement> });
   private readonly backToCode = viewChild('backToCode', { read: ElementRef<HTMLButtonElement> });
@@ -254,17 +255,12 @@ export class JoinCodesDialog {
     if (preset !== undefined) this.expiry.set(preset);
   }
 
-  protected onStepUpCode(event: Event): void {
-    this.stepUpCode.set((event.target as HTMLInputElement).value);
-  }
-
   protected submit(event: Event): void {
     event.preventDefault();
     this.submitted.set(true);
     if (this.audienceError() !== null) return this.focusField('join-code-audience');
     const uses = maxUsesOf(this.maxUses());
     if ('problem' in uses) return this.focusField('join-code-max-uses');
-    this.stepUpCode.set('');
     this.lastInput = {
       target: this.target,
       request: joinCodeRequestOf(
@@ -279,8 +275,7 @@ export class JoinCodesDialog {
   }
 
   protected verify(event: Event): void {
-    event.preventDefault();
-    this.action.run.verify({ method: 'totp', code: this.stepUpCode() });
+    this.verification()?.submit(event);
   }
 
   protected back(): void {
@@ -289,7 +284,6 @@ export class JoinCodesDialog {
 
   protected tryAgain(): void {
     if (this.lastInput === null) return;
-    this.stepUpCode.set('');
     this.action.run.submit(this.lastInput);
   }
 
@@ -352,7 +346,7 @@ export class JoinCodesDialog {
     if (this.confirmingClose()) this.backToCode()?.nativeElement.focus();
     else if (phase === 'succeeded') this.selectCode();
     else if (phase === 'editing') this.focusField('join-code-audience');
-    else if (phase === 'verifying' && !this.busy()) this.codeInput()?.nativeElement.focus();
+    else if (phase === 'verifying' && !this.busy()) this.verification()?.focus();
     else if (phase === 'failed') this.mainButton()?.nativeElement.focus();
   }
 }

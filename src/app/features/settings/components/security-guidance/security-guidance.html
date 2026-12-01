@@ -57,7 +57,39 @@
       'settings.security.overview.recoveryEnds' | transloco
     }}
   </p>
-  <p class="account-security__muted" data-unavailable>
-    {{ 'settings.security.overview.recoveryUnavailable' | transloco }}
-  </p>
+  @if (isDemo()) {
+    <div class="account-security__cancel" data-cancel-recovery>
+      <p class="account-security__muted">
+        {{ 'settings.security.cancelRecovery.body' | transloco }}
+      </p>
+      <button
+        nw-button
+        variant="secondary"
+        size="sm"
+        type="button"
+        [busy]="cancel.state() === 'busy'"
+        [attr.aria-disabled]="cancel.state() === 'busy' || null"
+        (click)="cancel.cancel()"
+      >
+        {{ 'settings.security.cancelRecovery.action' | transloco }}
+      </button>
+      <p role="status" data-cancel-result>
+        @switch (cancel.state()) {
+          @case ('done') {
+            {{ 'settings.security.cancelRecovery.done' | transloco }}
+          }
+          @case ('refused') {
+            {{ 'settings.security.cancelRecovery.refused' | transloco }}
+          }
+          @case ('failed') {
+            {{ 'settings.security.cancelRecovery.failed' | transloco }}
+          }
+        }
+      </p>
+    </div>
+  } @else {
+    <p class="account-security__muted" data-unavailable>
+      {{ 'settings.security.overview.recoveryUnavailable' | transloco }}
+    </p>
+  }
 </section>

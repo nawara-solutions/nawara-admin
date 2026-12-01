@@ -30,6 +30,22 @@ export async function loadAccountSecurityRoutes(environment: AppEnvironment): Pr
       { provide: StepUpGateway, useClass: UnavailableStepUpGateway },
     ]),
   ]);
+  // Simulated (M5): only where the demo bindings bring its page; no other build has this route or its code.
+  const simulated = (await environment.demo?.load())?.simulatedSecurity;
+  const addPasskey: Routes = simulated
+    ? [
+        {
+          path: 'add-passkey',
+          title: 'titles.settingsAddPasskey',
+          data: {
+            [BREADCRUMB_DATA]: 'shell.breadcrumb.addPasskey',
+            [BREADCRUMB_PARENT_DATA]: SECURITY_PARENT,
+          },
+          canActivate: [capabilityGuard('account.factor.add')],
+          loadComponent: simulated.addPasskeyPage,
+        },
+      ]
+    : [];
   return [
     {
       path: '',
@@ -52,6 +68,7 @@ export async function loadAccountSecurityRoutes(environment: AppEnvironment): Pr
           loadComponent: () =>
             import('./pages/add-authenticator.page').then((m) => m.AddAuthenticatorPage),
         },
+        ...addPasskey,
         {
           // A dedicated page (owner decision D1). Entering it creates nothing; leaving it with the key unsaved asks first.
           path: 'secret-key',

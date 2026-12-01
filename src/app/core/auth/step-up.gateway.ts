@@ -1,6 +1,7 @@
-import { Observable, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { adapterUnavailable } from '../errors/app-error';
-import { FactorProof } from './auth.model';
+import { PasskeyStepUpRequest, StepUpCredential } from './auth.model';
+import type { OwnerFactorType } from './step-up-choice';
 
 /**
  * The purposes a step-up is obtained for: Core's own (auth-service `step-up.service.ts` `STEP_UP_METHODS`), and only
@@ -15,9 +16,8 @@ import { FactorProof } from './auth.model';
  * (`POST /auth/admin/secret-key/rotate`, P9-S4c) and `owner.factor.remove` for removing a factor
  * (`DELETE /auth/admin/factors/:id`, P9-S4d) and `owner.password.change` for changing the password
  * (`POST /auth/admin/password/change`, P9-S4e), all four factor only; and `join_code.create` / `.revoke` for an owner's
- * Organization join codes (`/auth/organizations/:id/join-codes`, M3), any factor (an operator needs none). Admin's dialogs offer the
- * authenticator code only today (a shared factor chooser is a separate work item); the contract does not narrow Core's
- * factors. Machine values.
+ * Organization join codes (`/auth/organizations/:id/join-codes`, M3), any factor (an operator needs none). The shared chooser (M5,
+ * `nw-step-up-factor`) offers each purpose's own factors (`PURPOSE_RULES`), never more. Machine values.
  */
 export type StepUpPurpose =
   | 'platform.create'
@@ -49,7 +49,21 @@ export interface StepUpGrant {
  * step-up does not exist in Core (CF-08). No HTTP adapter in this slice.
  */
 export abstract class StepUpGateway {
-  abstract obtain(purpose: StepUpPurpose, proof: FactorProof): Observable<StepUpGrant>;
+  abstract obtain(purpose: StepUpPurpose, proof: StepUpCredential): Observable<StepUpGrant>;
+
+  /**
+   * The owner's confirmed factor types (Core: `GET /auth/admin/factors`), or `null` when this build cannot tell. Only
+   * decides what is OFFERED: the service checks every proof. It never says whether a secret key exists (CF-54).
+   */
+  enrolledFactors(): Observable<readonly OwnerFactorType[] | null> {
+    return of(null);
+  }
+
+  /** A passkey challenge for ONE purpose (Core: `POST /auth/admin/step-up/webauthn-options`). */
+  passkeyChallenge(purpose: StepUpPurpose): Observable<PasskeyStepUpRequest> {
+    void purpose;
+    return throwError(adapterUnavailable);
+  }
 }
 
 /** Every non-demo build: no step-up is wired, so nothing can be verified (never a simulated grant). */

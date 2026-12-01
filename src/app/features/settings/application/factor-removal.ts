@@ -3,10 +3,10 @@ import { SecurityFactor } from '../data-access/account-security.gateway';
 /**
  * Why a confirmed factor cannot be removed from Admin (P9-S4d; docs/design/p9-s4-account-security.md §12):
  * - `lastFactor`: it is the owner's only confirmed factor (Core refuses too: `409 factor_required`);
- * - `noAuthenticator`: no confirmed authenticator app exists, and Admin confirms "it's you" with an authenticator code
- *   only (passkey proof needs the factor chooser);
- * - `lastAuthenticator`: it is the last confirmed authenticator app, so only passkeys would remain and Admin could no
- *   longer confirm any sensitive action (Core would allow it; Admin does not, decision O3).
+ * - `noAuthenticator`: no confirmed authenticator app exists;
+ * - `lastAuthenticator`: it is the last confirmed authenticator app, so only passkeys would remain.
+ * Core would allow the last two; Admin does not (decision O3). Passkeys can confirm actions since M5, but these approved
+ * rules are unchanged: relaxing them is the owner's decision.
  */
 export type RemovalBlock = 'lastFactor' | 'noAuthenticator' | 'lastAuthenticator';
 
@@ -55,12 +55,18 @@ const LABEL_KEYS = {
   },
 } as const satisfies Record<SecurityFactor['type'], { plain: string; numbered: string }>;
 
+/** The simulated passkey demonstration's factor (M5) always says what it is, wherever it is named. */
+const SIMULATED_PASSKEY_KEYS = {
+  plain: 'settings.security.factors.simulatedPasskey',
+  numbered: 'settings.security.factors.simulatedPasskeyNumbered',
+} as const;
+
 /** The label of a factor: its type, numbered when the owner has several of that type (`factorNumbers`). */
 export function factorLabel(
-  type: SecurityFactor['type'],
+  { type, simulated }: Pick<SecurityFactor, 'type' | 'simulated'>,
   number: number | null,
 ): { readonly key: string; readonly params: { readonly number?: number } } {
-  const keys = LABEL_KEYS[type];
+  const keys = simulated ? SIMULATED_PASSKEY_KEYS : LABEL_KEYS[type];
   return number === null
     ? { key: keys.plain, params: {} }
     : { key: keys.numbered, params: { number } };

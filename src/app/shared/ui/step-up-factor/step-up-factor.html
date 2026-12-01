@@ -1,0 +1,102 @@
+@if (purpose(); as purposeText) {
+  <p class="nw-step-up-factor__purpose" [id]="purposeId">
+    <span class="nw-step-up-factor__intro">{{ labels().code.purposeIntro }}</span
+    >&ngsp;
+    <strong>{{ purposeText }}</strong>
+  </p>
+}
+@if (methods().length > 1) {
+  <fieldset class="nw-step-up-factor__choice" [disabled]="busy() || disabled()">
+    <legend>{{ labels().choose }}</legend>
+    @for (option of methods(); track option) {
+      <label class="nw-step-up-factor__option">
+        <input
+          type="radio"
+          [name]="id"
+          [value]="option"
+          [checked]="option === method()"
+          (change)="method.set(option)"
+        />
+        <span>{{ labels().methods[option] }}</span>
+      </label>
+    }
+  </fieldset>
+} @else if (methods().length === 1 && method() !== 'totp') {
+  <p class="nw-step-up-factor__only">{{ labels().methods[method()] }}</p>
+}
+@if (methods().length === 0) {
+  <nw-inline-alert tone="warning" data-no-method>{{ labels().none }}</nw-inline-alert>
+} @else {
+  @switch (method()) {
+    @case ('totp') {
+      <nw-step-up-code
+        [labels]="labels().code"
+        [(code)]="code"
+        [error]="error()"
+        [errorRef]="errorRef()"
+        [expired]="expired()"
+        [busy]="busy()"
+        [disabled]="disabled()"
+        [describedByRef]="purposeRef()"
+        [demoNote]="demoNote()"
+      />
+    }
+    @case ('webauthn') {
+      <div class="nw-step-up-factor__passkey" data-passkey>
+        <p>{{ labels().passkeyText }}</p>
+        @if (error(); as message) {
+          <nw-inline-alert tone="danger">{{ message }}</nw-inline-alert>
+        }
+        <button
+          #passkeyButton
+          nw-button
+          variant="secondary"
+          type="submit"
+          [busy]="busy()"
+          [attr.aria-disabled]="busy() || disabled() || null"
+          [attr.aria-describedby]="purposeRef()"
+        >
+          @if (waitingForPasskey()) {
+            <nw-spinner />{{ labels().passkeyWaiting }}
+          } @else {
+            <nw-icon name="fingerprint" size="sm" />{{ labels().passkeyAction }}
+          }
+        </button>
+      </div>
+    }
+    @case ('secret_key') {
+      <nw-form-field
+        [label]="labels().secretKeyLabel"
+        [hint]="labels().secretKeyHint"
+        [error]="error()"
+        [errorRef]="errorRef()"
+        [describedByRef]="purposeRef()"
+      >
+        <input
+          #keyInput
+          nwControl
+          class="nw-step-up-factor__key"
+          type="password"
+          name="step-up-secret-key"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          dir="ltr"
+          maxlength="80"
+          [readOnly]="busy()"
+          [disabled]="disabled()"
+          (input)="onKey($event)"
+        />
+      </nw-form-field>
+    }
+  }
+  @if (method() !== 'totp' && demoNote(); as note) {
+    <p class="nw-step-up-factor__demo" role="note" data-demo-note>
+      <nw-icon name="flask-conical" size="sm" />
+      <span>
+        <strong>{{ labels().code.demoTitle }}</strong>
+        {{ note }}
+      </span>
+    </p>
+  }
+}

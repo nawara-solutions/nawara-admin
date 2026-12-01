@@ -5,6 +5,7 @@ import { ActionFailure, failureKey } from '../../../core/actions/action-failure'
 import { ActionRun } from '../../../core/actions/action-run';
 import { can } from '../../../core/access/capability-policy';
 import { AuthSession } from '../../../core/auth/auth-session';
+import { stepUpChoice } from '../../../core/auth/step-up-choice';
 import { StepUpGateway } from '../../../core/auth/step-up.gateway';
 import { ScopeContext } from '../../../core/context/scope-context';
 import { OrganizationId, PlatformId } from '../../../core/context/scope.model';
@@ -98,6 +99,8 @@ export class CreateAdminInvitationAction extends InvitationAction {
   private attempt: CreateAttempt | null = null;
   private target: InvitationTarget | null = null;
 
+  /** The methods the owner may verify this with (M5); it authorizes nothing. */
+  readonly verification = stepUpChoice(this.stepUp, () => 'admin_invitation.create');
   readonly run = new ActionRun<CreateInvitationInput, CreatedAdminInvitation>({
     context: () => this.context(),
     stepUp: (proof) => this.stepUp.obtain('admin_invitation.create', proof),
@@ -171,6 +174,8 @@ export interface RevokeInvitationInput {
 export class RevokeAdminInvitationAction extends InvitationAction {
   private input: RevokeInvitationInput | null = null;
 
+  /** The methods the owner may verify this with (M5); it authorizes nothing. */
+  readonly verification = stepUpChoice(this.stepUp, () => 'admin_invitation.revoke');
   readonly run = new ActionRun<RevokeInvitationInput, void>({
     context: () => this.context(),
     stepUp: (proof) => this.stepUp.obtain('admin_invitation.revoke', proof),

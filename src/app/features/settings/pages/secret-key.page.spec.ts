@@ -59,13 +59,13 @@ async function render(
     build = 'demo',
     scenario = 'normal',
     langs = { en },
-    passkeyOnly = false,
+    noFactor = false,
     hang = false,
   }: {
     build?: 'demo' | 'production';
     scenario?: AccountSecurityDemoScenario;
     langs?: Record<string, Translation>;
-    passkeyOnly?: boolean;
+    noFactor?: boolean;
     /** The rotation never answers (to see the page while it is being created). */
     hang?: boolean;
   } = {},
@@ -116,10 +116,10 @@ async function render(
     identity: { userId: actor.userId, email: actor.email, phone: null, adminTier: actor.kind },
     businessIdentityId: null,
   });
-  if (passkeyOnly)
+  if (noFactor)
     auth.ownerFactors.set(
       owner.userId,
-      (auth.ownerFactors.get(owner.userId) ?? []).filter((f) => f.type === 'webauthn'),
+      (auth.ownerFactors.get(owner.userId) ?? []).map((f) => ({ ...f, confirmed: false })),
     );
   const router = TestBed.inject(Router);
   const navigations: { url: string; extras: unknown }[] = [];
@@ -343,8 +343,8 @@ describe('Create a new secret key page (P9-S4c)', { timeout: 20_000 }, () => {
     expect(text(r.element.querySelector('[data-copy-status]'))).toBe(t.key.copied);
   });
 
-  it('a passkey-only owner is told why; nothing is verified or created', async () => {
-    const r = await render(owner, { passkeyOnly: true });
+  it('an owner with no confirmed factor is told why; nothing is verified or created', async () => {
+    const r = await render(owner, { noFactor: true });
     expect(r.element.querySelector('[data-message]')?.getAttribute('data-message')).toBe(
       'noAuthenticator',
     );

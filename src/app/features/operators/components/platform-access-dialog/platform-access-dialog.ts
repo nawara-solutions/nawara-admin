@@ -12,11 +12,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { APP_ENVIRONMENT } from '../../../../core/config/app-environment';
 import { PlatformRef } from '../../../../core/context/scope.model';
+import { StepUpVerification } from '../../../../shared/step-up/step-up-verification';
 import { NwButton } from '../../../../shared/ui/button/button';
 import { NwDialog } from '../../../../shared/ui/dialog/dialog';
-import { NwControl, NwFormField } from '../../../../shared/ui/form-field/form-field';
 import { NwIcon } from '../../../../shared/ui/icon/icon';
 import { NwInlineAlert } from '../../../../shared/ui/inline-alert/inline-alert';
 import { NwSpinner } from '../../../../shared/ui/spinner/spinner';
@@ -30,8 +29,8 @@ import { contactText } from '../../domain/operator.model';
 
 /**
  * "Give Platform access" / "Remove access to …?" (P6-S2 design, artboards 2–5, 7, 8): the choice or the confirmation
- * (removal is an alertdialog with focus on Cancel), then the owner's verification for the direction's purpose (the
- * authenticator code; Core also accepts a passkey or the secret key, which this version does not offer), then pending
+ * (removal is an alertdialog with focus on Cancel), then the owner's verification for the direction's purpose (an
+ * authenticator, a passkey or the secret key: the shared chooser, M5), then pending
  * (the dialog cannot be closed), then the result. Success closes it (the page confirms with a toast). Removal warns
  * about the operator's only Platform and about no other listed operator; neither is blocked (no such Core rule). After a
  * `409`, a `404`, a `503` or a lost answer the history is reloaded and the dialog says what it shows.
@@ -39,11 +38,10 @@ import { contactText } from '../../domain/operator.model';
 @Component({
   selector: 'adm-platform-access-dialog',
   imports: [
+    StepUpVerification,
     TranslocoPipe,
     NwButton,
-    NwControl,
     NwDialog,
-    NwFormField,
     NwIcon,
     NwInlineAlert,
     NwSpinner,
@@ -78,10 +76,8 @@ export class PlatformAccessDialog {
   });
   /** No other operator listed for the Platform in the (provisional) directory: a warning, never a block. */
   protected readonly lastListed = computed(() => !this.grant && this.action.otherOperators() === 0);
-  protected readonly code = signal('');
-  protected readonly demoCode = signal<string | null>(null);
 
-  private readonly codeInput = viewChild<ElementRef<HTMLInputElement>>('codeInput');
+  private readonly verification = viewChild(StepUpVerification);
   private readonly mainButton = viewChild('mainButton', { read: ElementRef<HTMLButtonElement> });
 
   protected readonly failure = computed(() => {
@@ -117,10 +113,6 @@ export class PlatformAccessDialog {
   });
 
   constructor() {
-    void inject(APP_ENVIRONMENT)
-      .demo?.load()
-      .then((bindings) => this.demoCode.set(bindings.signIn.code));
-
     let previous = '';
     effect(() => {
       const state = this.state();
@@ -144,18 +136,13 @@ export class PlatformAccessDialog {
     if (input) this.platform.set(input.platform);
   }
 
-  protected onCode(event: Event): void {
-    this.code.set((event.target as HTMLInputElement).value);
-  }
-
   protected confirm(): void {
     const input = this.action.current();
     if (input) this.action.run.submit(input);
   }
 
   protected verify(event: Event): void {
-    event.preventDefault();
-    this.action.run.verify({ method: 'totp', code: this.code() });
+    this.verification()?.submit(event);
   }
 
   protected back(): void {
@@ -166,7 +153,6 @@ export class PlatformAccessDialog {
   protected tryAgain(): void {
     const input = this.action.current();
     if (!input) return;
-    this.code.set('');
     this.action.run.submit(input);
   }
 
@@ -180,7 +166,7 @@ export class PlatformAccessDialog {
   }
 
   private focusFor(phase: string): void {
-    if (phase === 'verifying' && !this.busy()) this.codeInput()?.nativeElement.focus();
+    if (phase === 'verifying' && !this.busy()) this.verification()?.focus();
     else if (phase === 'failed') this.mainButton()?.nativeElement.focus();
   }
 }

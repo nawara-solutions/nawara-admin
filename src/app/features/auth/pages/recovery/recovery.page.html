@@ -1,0 +1,263 @@
+<adm-auth-card
+  icon="key-round"
+  [step]="step()"
+  [title]="
+    (step() === 'token'
+      ? 'auth.recovery.tokenTitle'
+      : step() === 'complete'
+        ? 'auth.recovery.completeTitle'
+        : 'auth.recovery.startTitle'
+    ) | transloco
+  "
+>
+  <nw-inline-alert tone="warning" icon="flask-conical" data-simulated>{{
+    'auth.recovery.banner' | transloco
+  }}</nw-inline-alert>
+  @if (flow.recoveryProblem(); as problem) {
+    <nw-inline-alert
+      [id]="problemId"
+      [tone]="problem === 'failed' ? 'danger' : 'warning'"
+      [attr.data-problem]="problem"
+      >{{ problems[problem] | transloco }}</nw-inline-alert
+    >
+  }
+
+  @switch (step()) {
+    @case ('start') {
+      <ul class="recovery__facts" role="list">
+        <li data-key-first>{{ 'auth.recovery.keyFirst' | transloco }}</li>
+        <li data-cooldown>{{ 'auth.recovery.cooldown' | transloco }}</li>
+        <li>{{ 'auth.recovery.noAlerts' | transloco }}</li>
+      </ul>
+      <form
+        class="working-code__form"
+        method="post"
+        novalidate
+        data-start
+        [attr.aria-busy]="busy()"
+        (submit)="start($event)"
+      >
+        @let contactKey = contactError();
+        <nw-form-field
+          [label]="'auth.workingCode.identifier' | transloco"
+          [hint]="'auth.workingCode.identifierHint' | transloco"
+          [error]="contactKey ? (contactKey | transloco) : undefined"
+        >
+          <input
+            nwControl
+            class="nw-control--lg working-code__ltr"
+            type="text"
+            name="username"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            dir="ltr"
+            [value]="contact()"
+            [readOnly]="busy()"
+            (input)="contact.set(valueOf($event))"
+          />
+        </nw-form-field>
+        @let passwordKey = passwordError();
+        <nw-form-field
+          [label]="'auth.signIn.password' | transloco"
+          [error]="passwordKey ? (passwordKey | transloco) : undefined"
+          [errorRef]="invalidRef()"
+        >
+          <input
+            #secretInput
+            nwControl
+            class="nw-control--lg working-code__ltr"
+            type="password"
+            name="password"
+            autocomplete="current-password"
+            dir="ltr"
+            [value]="password()"
+            [readOnly]="busy()"
+            (input)="password.set(valueOf($event))"
+          />
+        </nw-form-field>
+        @let startKey = keyError();
+        <nw-form-field
+          [label]="'auth.recovery.keyLabel' | transloco"
+          [error]="startKey ? (startKey | transloco) : undefined"
+          [errorRef]="invalidRef()"
+        >
+          <input
+            #secretInput
+            nwControl
+            class="nw-control--lg working-code__ltr"
+            type="password"
+            name="recovery-secret-key"
+            autocomplete="off"
+            dir="ltr"
+            [value]="secretKey()"
+            [readOnly]="busy()"
+            (input)="secretKey.set(valueOf($event))"
+          />
+        </nw-form-field>
+        <button
+          nw-button
+          size="lg"
+          type="submit"
+          [busy]="busy()"
+          [attr.aria-disabled]="busy() || null"
+        >
+          @if (busy()) {
+            <nw-spinner />
+          }
+          <span>{{ (busy() ? 'auth.recovery.starting' : 'auth.recovery.start') | transloco }}</span>
+        </button>
+      </form>
+      <button nw-button variant="ghost" type="button" data-have-token (click)="show(true)">
+        {{ 'auth.recovery.haveToken' | transloco }}
+      </button>
+    }
+    @case ('token') {
+      @if (flow.recoveryStarted(); as started) {
+        <ul class="recovery__facts" role="list">
+          <li data-unchanged>{{ 'auth.recovery.unchanged' | transloco }}</li>
+          <li data-available-at>
+            {{
+              'auth.recovery.availableAt'
+                | transloco: { time: (started.availableAt | nwDate: 'time-exact') }
+            }}
+          </li>
+          <li>{{ 'auth.recovery.cooldown' | transloco }}</li>
+          <li>{{ 'auth.recovery.noAlerts' | transloco }}</li>
+        </ul>
+        <nw-form-field
+          [label]="'auth.recovery.tokenLabel' | transloco"
+          [hint]="'auth.recovery.tokenOnce' | transloco"
+        >
+          <input
+            #tokenField
+            nwControl
+            class="nw-control--lg recovery__token"
+            type="text"
+            name="one-time-recovery-token"
+            autocomplete="off"
+            spellcheck="false"
+            dir="ltr"
+            readonly
+            data-recovery-token
+            [value]="started.recoveryToken"
+          />
+        </nw-form-field>
+        <div class="recovery__copy">
+          <button nw-button variant="secondary" type="button" data-copy (click)="copy()">
+            <nw-icon name="copy" size="sm" />{{ 'auth.recovery.copy' | transloco }}
+          </button>
+          <span role="status">
+            @switch (copyState()) {
+              @case ('copied') {
+                {{ 'auth.recovery.copied' | transloco }}
+              }
+              @case ('failed') {
+                {{ 'auth.recovery.copyFailed' | transloco }}
+              }
+            }
+          </span>
+        </div>
+        <nw-checkbox [checked]="saved()" (checkedChange)="saved.set($event)">{{
+          'auth.recovery.saved' | transloco
+        }}</nw-checkbox>
+        <button
+          nw-button
+          size="lg"
+          type="button"
+          data-token-saved
+          [attr.aria-disabled]="!saved() || null"
+          (click)="tokenSaved()"
+        >
+          {{ 'auth.recovery.continue' | transloco }}
+        </button>
+      }
+    }
+    @case ('complete') {
+      @if (flow.recoveryAvailableAt(); as availableAt) {
+        <p data-available-at>
+          {{
+            'auth.recovery.availableAt' | transloco: { time: (availableAt | nwDate: 'time-exact') }
+          }}
+        </p>
+      }
+      <ul class="recovery__facts" role="list">
+        <li>{{ 'auth.recovery.cooldown' | transloco }}</li>
+        <li data-ends>{{ 'auth.recovery.ends' | transloco }}</li>
+        <li>{{ 'auth.recovery.notSignedIn' | transloco }}</li>
+      </ul>
+      <nw-inline-alert tone="danger" data-stranded>{{
+        'auth.recovery.finishSetup' | transloco
+      }}</nw-inline-alert>
+      <form
+        class="working-code__form"
+        method="post"
+        novalidate
+        data-complete
+        [attr.aria-busy]="busy()"
+        (submit)="complete($event)"
+      >
+        @let tokenKey = tokenError();
+        <nw-form-field
+          [label]="'auth.recovery.tokenLabel' | transloco"
+          [error]="tokenKey ? (tokenKey | transloco) : undefined"
+          [errorRef]="invalidRef()"
+        >
+          <input
+            #secretInput
+            nwControl
+            class="nw-control--lg working-code__ltr"
+            type="password"
+            name="recovery-token"
+            autocomplete="off"
+            dir="ltr"
+            [value]="token()"
+            [readOnly]="busy()"
+            (input)="token.set(valueOf($event))"
+          />
+        </nw-form-field>
+        @let completeKey = keyError();
+        <nw-form-field
+          [label]="'auth.recovery.keyLabel' | transloco"
+          [error]="completeKey ? (completeKey | transloco) : undefined"
+          [errorRef]="invalidRef()"
+        >
+          <input
+            #secretInput
+            nwControl
+            class="nw-control--lg working-code__ltr"
+            type="password"
+            name="recovery-secret-key"
+            autocomplete="off"
+            dir="ltr"
+            [value]="secretKey()"
+            [readOnly]="busy()"
+            (input)="secretKey.set(valueOf($event))"
+          />
+        </nw-form-field>
+        <button
+          nw-button
+          size="lg"
+          type="submit"
+          [busy]="busy()"
+          [attr.aria-disabled]="busy() || null"
+        >
+          @if (busy()) {
+            <nw-spinner />
+          }
+          <span>{{
+            (busy() ? 'auth.recovery.completing' : 'auth.recovery.complete') | transloco
+          }}</span>
+        </button>
+      </form>
+      <button nw-button variant="ghost" type="button" data-start-again (click)="show(false)">
+        {{ 'auth.recovery.startAgain' | transloco }}
+      </button>
+    }
+  }
+
+  <button type="button" class="working-code__back" (click)="back()">
+    <nw-icon name="arrow-left" size="sm" />
+    <span>{{ 'auth.workingCode.backToSignIn' | transloco }}</span>
+  </button>
+</adm-auth-card>

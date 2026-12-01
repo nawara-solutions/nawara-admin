@@ -5,6 +5,7 @@ import { ActionFailure, failureKey } from '../../../core/actions/action-failure'
 import { ActionContext, ActionRun } from '../../../core/actions/action-run';
 import { can } from '../../../core/access/capability-policy';
 import { AuthSession } from '../../../core/auth/auth-session';
+import { stepUpChoice } from '../../../core/auth/step-up-choice';
 import { StepUpGateway, StepUpPurpose } from '../../../core/auth/step-up.gateway';
 import { ScopeContext } from '../../../core/context/scope-context';
 import { PlatformId, PlatformRef } from '../../../core/context/scope.model';
@@ -107,6 +108,10 @@ export class PlatformAccessAction {
     null,
   );
 
+  /** The methods the owner may verify this with (M5); it authorizes nothing. */
+  readonly verification = stepUpChoice(this.stepUp, () =>
+    accessPurposeOf(this.input?.grant ?? true),
+  );
   readonly run = new ActionRun<PlatformAccessInput, PlatformAssignment | void>({
     context: () => this.context(),
     stepUp: (proof) => this.stepUp.obtain(accessPurposeOf(this.input?.grant ?? true), proof),

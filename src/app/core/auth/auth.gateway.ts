@@ -7,6 +7,7 @@ import {
   Identity,
   LoginOutcome,
   PasskeyRequest,
+  RecoveryStart,
   TotpEnrollment,
 } from './auth.model';
 import { OperatorIdentifier } from './operator-identifier';
@@ -58,6 +59,27 @@ export abstract class AuthGateway {
    * Every refusal is the same generic `401 operator_code_invalid`. Core has no route to resend this code (CF-16).
    */
   abstract confirmOperatorContact(identifier: OperatorIdentifier, code: string): Observable<void>;
+  /**
+   * Starts an owner recovery (`POST /auth/admin/recovery/start`, public; M5, verified at nawara-core `b1baacc`): one
+   * contact, the password and the secret key. `202` answers the token ONCE and when it can be completed; nothing else
+   * changes. Every mismatch, whatever it is, is the same `401 recovery_failed`; `429` over the limits.
+   */
+  abstract startRecovery(
+    contact: OperatorIdentifier,
+    password: string,
+    secretKey: string,
+  ): Observable<RecoveryStart>;
+  /**
+   * Completes it after the cool-down (`POST /auth/admin/recovery/complete`, public) with the token and the secret key
+   * AGAIN: revokes every factor and session and spends the key. Answers an enrollment token, NEVER a session (`string`:
+   * nothing else can come back). `401 recovery_failed` for anything wrong; `403 recovery_not_available` before then.
+   */
+  abstract completeRecovery(recoveryToken: string, secretKey: string): Observable<string>;
+  /**
+   * Cancels the signed-in OWNER's pending recovery (`POST /auth/admin/recovery/cancel`): always `204`, so nothing says
+   * whether one was pending (CF-58). `401` without a session, `403` for anyone else.
+   */
+  abstract cancelRecovery(): Observable<void>;
   abstract me(): Observable<Identity>;
   abstract grants(): Observable<Grants>;
   /** Whether the signed-in account may enter this Platform's scope (Core answers 200, or a collapsed 404 → `false`). */
@@ -96,6 +118,18 @@ export class UnavailableAuthGateway extends AuthGateway {
   }
 
   confirmOperatorContact(): Observable<void> {
+    return throwError(adapterUnavailable);
+  }
+
+  startRecovery(): Observable<RecoveryStart> {
+    return throwError(adapterUnavailable);
+  }
+
+  completeRecovery(): Observable<string> {
+    return throwError(adapterUnavailable);
+  }
+
+  cancelRecovery(): Observable<void> {
     return throwError(adapterUnavailable);
   }
 

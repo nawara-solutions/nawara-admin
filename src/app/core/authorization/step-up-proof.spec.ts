@@ -1,5 +1,5 @@
 import { Observable } from 'rxjs';
-import { FactorProof } from '../auth/auth.model';
+import { StepUpCredential } from '../auth/auth.model';
 import { StepUpGateway, StepUpGrant, StepUpPurpose } from '../auth/step-up.gateway';
 import {
   BodyStepUpProof,
@@ -88,7 +88,7 @@ describe('step-up proofs (F1-S1)', () => {
 
   it('leaves the existing StepUpGateway contract unchanged', () => {
     expectTypeOf<StepUpGateway['obtain']>().parameters.toEqualTypeOf<
-      [StepUpPurpose, FactorProof]
+      [StepUpPurpose, StepUpCredential]
     >();
     expectTypeOf<StepUpGateway['obtain']>().returns.toEqualTypeOf<Observable<StepUpGrant>>();
     expectTypeOf<StepUpGrant>().toEqualTypeOf<{

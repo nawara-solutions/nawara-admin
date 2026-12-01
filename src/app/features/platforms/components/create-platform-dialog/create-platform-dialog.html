@@ -14,23 +14,14 @@
         novalidate
         (submit)="verify($event)"
       >
-        <nw-step-up-code
-          [labels]="{
-            purposeIntro: 'actions.stepUp.purposeIntro' | transloco,
-            label: 'actions.stepUp.codeLabel' | transloco,
-            hint: 'actions.stepUp.codeHint' | transloco,
-            expired: 'actions.stepUp.expired' | transloco,
-            demoTitle: 'actions.stepUp.demoTitle' | transloco,
-          }"
+        <adm-step-up-verification
+          [choice]="action.verification"
           [purpose]="'platforms.create.purpose' | transloco: { name: isolatedName() }"
-          [(code)]="code"
           [error]="
             failureKey() ? (failureKey()! | transloco: { seconds: retryAfter() }) : undefined
           "
           [busy]="busy()"
-          [demoNote]="
-            demoCode() ? ('actions.stepUp.demoNote' | transloco: { code: demoCode() }) : null
-          "
+          (proof)="action.run.verify($event)"
         />
       </form>
     }

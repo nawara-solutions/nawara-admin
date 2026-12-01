@@ -22,11 +22,11 @@ describe('factor removal rules (P9-S4d)', () => {
       ['t2', 2],
       ['p1', null],
     ]);
-    expect(factorLabel('totp', 2)).toEqual({
+    expect(factorLabel({ type: 'totp' }, 2)).toEqual({
       key: 'settings.security.factors.totpNumbered',
       params: { number: 2 },
     });
-    expect(factorLabel('webauthn', null)).toEqual({
+    expect(factorLabel({ type: 'webauthn' }, null)).toEqual({
       key: 'settings.security.factors.webauthn',
       params: {},
     });
@@ -41,7 +41,7 @@ describe('factor removal rules (P9-S4d)', () => {
     expect(removalBlock([p1, p2], p1)).toBe('noAuthenticator');
   });
 
-  it('keeps the last authenticator app while only passkeys would remain (Admin proves with a code only)', () => {
+  it('keeps the last authenticator app while only passkeys would remain (the approved rule)', () => {
     expect(removalBlock([t1, p1], t1)).toBe('lastAuthenticator');
     expect(removalBlock([t1, p1, p2], t1)).toBe('lastAuthenticator');
     expect(removalBlock([t1, p1], p1)).toBeNull();

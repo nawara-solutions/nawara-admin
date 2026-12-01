@@ -5,21 +5,17 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
-  afterRenderEffect,
   computed,
   effect,
   inject,
-  linkedSignal,
-  signal,
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { APP_ENVIRONMENT } from '../../../../core/config/app-environment';
 import { NwDatePipe } from '../../../../shared/format/format.pipes';
+import { StepUpVerification } from '../../../../shared/step-up/step-up-verification';
 import { NwButton } from '../../../../shared/ui/button/button';
 import { NwDialog } from '../../../../shared/ui/dialog/dialog';
-import { NwControl, NwFormField } from '../../../../shared/ui/form-field/form-field';
 import { NwIcon } from '../../../../shared/ui/icon/icon';
 import { NwInlineAlert } from '../../../../shared/ui/inline-alert/inline-alert';
 import { NwSpinner } from '../../../../shared/ui/spinner/spinner';
@@ -63,13 +59,12 @@ const MESSAGES: Partial<Record<RemoveFactorPhase, string>> = {
 @Component({
   selector: 'adm-remove-factor-dialog',
   imports: [
+    StepUpVerification,
     NgTemplateOutlet,
     TranslocoPipe,
     NwButton,
-    NwControl,
     NwDatePipe,
     NwDialog,
-    NwFormField,
     NwIcon,
     NwInlineAlert,
     NwSpinner,
@@ -86,20 +81,12 @@ export class RemoveFactorDialog {
   protected readonly state = this.flow.state;
   protected readonly verifyProblems = VERIFY_PROBLEMS;
   protected readonly blocks = REMOVAL_BLOCKS;
-  protected readonly demoCode = signal<string | null>(null);
-
-  /** The typed code: cleared whenever the removal's state changes. */
-  protected readonly code = linkedSignal({ source: this.state, computation: () => '' });
-  protected readonly codeError = linkedSignal<unknown, string | null>({
-    source: this.state,
-    computation: () => null,
-  });
 
   /** The target and its label, in every state that has one. */
   protected readonly target = computed(() => {
     const state = this.state();
     if (!('target' in state)) return null;
-    return { ...state.target, label: factorLabel(state.target.factor.type, state.target.number) };
+    return { ...state.target, label: factorLabel(state.target.factor, state.target.number) };
   });
   protected readonly message = computed(() => MESSAGES[this.state().phase] ?? null);
   protected readonly title = computed(() => {
@@ -121,13 +108,9 @@ export class RemoveFactorDialog {
 
   private readonly cancelButton = viewChild('cancelButton', { read: ElementRef<HTMLElement> });
   private readonly mainButton = viewChild('mainButton', { read: ElementRef<HTMLElement> });
-  private readonly codeInput = viewChild<ElementRef<HTMLInputElement>>('codeInput');
+  private readonly verification = viewChild(StepUpVerification);
 
   constructor() {
-    void inject(APP_ENVIRONMENT)
-      .demo?.load()
-      .then((bindings) => this.demoCode.set(bindings.signIn.code));
-
     // Closed (Cancel, Escape) or gone (removed, absent): the dialog goes; the page says what happened.
     let previous = '';
     effect(() => {
@@ -144,23 +127,10 @@ export class RemoveFactorDialog {
       previous = step;
       afterNextRender(() => this.focusFor(state.phase), { injector: this.injector });
     });
-
-    // The code field always shows what its signal holds, even when Enter followed the typing before a render.
-    afterRenderEffect(() => {
-      const input = this.codeInput()?.nativeElement;
-      if (input && input.value !== this.code()) input.value = this.code();
-    });
-  }
-
-  protected onCode(event: Event): void {
-    this.code.set((event.target as HTMLInputElement).value.replace(/\s/g, ''));
-    this.codeError.set(null);
   }
 
   protected verify(event: Event): void {
-    event.preventDefault();
-    if (this.verifyBusy()) return;
-    if (!this.flow.verify(this.code())) this.codeError.set('settings.security.remove.proofFormat');
+    this.verification()?.submit(event);
   }
 
   protected close(): void {
@@ -171,7 +141,7 @@ export class RemoveFactorDialog {
     const state = this.state();
     if (phase === 'confirming') this.cancelButton()?.nativeElement.focus();
     else if (phase === 'verifying' && state.phase === 'verifying' && !state.busy)
-      this.codeInput()?.nativeElement.focus();
+      this.verification()?.focus();
     else if (phase !== 'refreshing' && phase !== 'removing' && phase !== 'reconciling')
       (this.mainButton() ?? this.cancelButton())?.nativeElement.focus();
   }

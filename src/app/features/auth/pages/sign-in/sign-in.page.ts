@@ -1,3 +1,4 @@
+import { APP_ENVIRONMENT, isDemo } from '../../../../core/config/app-environment';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -32,7 +33,7 @@ const PROBLEM_BANNERS = {
   failed: { tone: 'danger', icon: 'circle-alert', key: 'auth.banner.failed' },
   unavailable: { tone: 'warning', icon: 'cloud-off', key: 'auth.banner.unavailable', retry: true },
   rateLimited: { tone: 'warning', icon: 'hourglass', key: 'auth.banner.rateLimited' },
-  // Core's established next states, distinct from errors; their screens are not in this prototype.
+  // Core's established next states, distinct from errors.
   recoveryRequired: { tone: 'info', icon: 'key-round', key: 'auth.banner.recoveryRequired' },
   stepNotAvailable: { tone: 'info', icon: 'info', key: 'auth.banner.stepNotAvailable' },
 } as const satisfies Record<SignInProblem, Banner>;
@@ -57,7 +58,8 @@ const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * and one banner at a time (a problem first, then why the page was opened). A failed attempt clears the password and
  * keeps the email. "Sign in with a working code" opens the operators' method (A4-S2); "Recover owner access" is an
  * established Core method whose screens are not built yet: it stays on the page, focusable but unavailable, described
- * by a "not available in this prototype" tooltip (owner review, 2026-10-02).
+ * by a "not available" tooltip (owner review, 2026-10-02), except in demo builds, where it opens the SIMULATED recovery
+ * (M5).
  */
 @Component({
   selector: 'adm-sign-in-page',
@@ -79,6 +81,9 @@ const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 })
 export class SignInPage {
   protected readonly flow = inject(AuthFlowFacade);
+  /** A demo build (nobody is signed in here, so the session cannot say). */
+  private readonly demoBuild = isDemo(inject(APP_ENVIRONMENT));
+  protected readonly isDemo = () => this.demoBuild;
   protected readonly workingCodePath = WORKING_CODE_PATH;
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
 

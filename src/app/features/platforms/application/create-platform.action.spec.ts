@@ -274,7 +274,7 @@ describe('Create platform: the shared step-up entry (F1-S6a)', () => {
     expect(text(dialog()?.querySelector('[role="note"]'))).toContain('123456');
   });
 
-  it('sends the typed code as the one platform.create TOTP proof, and keeps a refused one on screen', async () => {
+  it('sends the typed code as the one platform.create TOTP proof, and clears it once sent, even when refused (M5)', async () => {
     const { settle, type, press, code, world } = await verifying();
     const obtain = vi.spyOn(TestBed.inject(StepUpGateway), 'obtain');
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
@@ -285,7 +285,8 @@ describe('Create platform: the shared step-up entry (F1-S6a)', () => {
     expect(obtain).toHaveBeenCalledTimes(1);
     expect(obtain).toHaveBeenLastCalledWith('platform.create', { method: 'totp', code: '000000' });
     expect(code()?.getAttribute('aria-invalid')).toBe('true');
-    expect(code()?.value).toBe('000000');
+    // M5: what was typed is cleared as soon as it is sent; the refusal stays marked on the field.
+    expect(code()?.value).toBe('');
     expect(document.activeElement).toBe(code());
     expect(world.snapshot().platforms).toHaveLength(2);
 

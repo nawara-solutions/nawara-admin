@@ -31,6 +31,18 @@ export async function loadAuthRoutes(environment: AppEnvironment): Promise<Route
   const directory = await adapterProviders(environment, 'scopeDirectory', [
     { provide: ScopeDirectoryGateway, useClass: UnavailableScopeDirectoryGateway },
   ]);
+  // Simulated (M5): only where the demo bindings bring its page; no other build has this route or its code.
+  const simulated = (await environment.demo?.load())?.simulatedSecurity;
+  const recovery: Routes = simulated
+    ? [
+        {
+          path: 'recovery',
+          title: 'titles.recovery',
+          canActivate: [guestGuard],
+          loadComponent: simulated.recoveryPage,
+        },
+      ]
+    : [];
   return [
     {
       path: '',
@@ -82,6 +94,7 @@ export async function loadAuthRoutes(environment: AppEnvironment): Promise<Route
               (m) => m.ContactConfirmationPage,
             ),
         },
+        ...recovery,
         {
           path: 'no-access',
           title: 'titles.noAccess',

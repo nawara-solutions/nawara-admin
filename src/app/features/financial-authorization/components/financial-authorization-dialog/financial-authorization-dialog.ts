@@ -18,7 +18,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { failureKey } from '../../../../core/actions/action-failure';
 import { RECEIPT_OPERATION_PURPOSE } from '../../../../core/authorization/purpose-registry';
 import { RECEIPT_AUDIENCE } from '../../../../core/authorization/receipt.model';
-import { APP_ENVIRONMENT } from '../../../../core/config/app-environment';
 import { NwDatePipe } from '../../../../shared/format/format.pipes';
 import { NW_FORMATTING_LOCALE } from '../../../../shared/format/formatting-locale';
 import { NwButton } from '../../../../shared/ui/button/button';
@@ -27,7 +26,8 @@ import { NwIcon } from '../../../../shared/ui/icon/icon';
 import { NwIconName } from '../../../../shared/ui/icon/icon.registry';
 import { NwInlineAlert } from '../../../../shared/ui/inline-alert/inline-alert';
 import { NwSpinner } from '../../../../shared/ui/spinner/spinner';
-import { NwStepUpCode } from '../../../../shared/ui/step-up-code/step-up-code';
+import { StepUpCredential } from '../../../../core/auth/auth.model';
+import { StepUpVerification } from '../../../../shared/step-up/step-up-verification';
 import type { FinancialAuthorizationDialogData } from '../../application/financial-authorization.dialogs';
 import {
   OPERATION_PURPOSE_KEYS,
@@ -86,7 +86,7 @@ const moneyFormats = new Map<string, Intl.NumberFormat>();
     NwIcon,
     NwInlineAlert,
     NwSpinner,
-    NwStepUpCode,
+    StepUpVerification,
   ],
   templateUrl: './financial-authorization-dialog.html',
   styleUrl: './financial-authorization-dialog.scss',
@@ -105,13 +105,10 @@ export class FinancialAuthorizationDialog {
   protected readonly summary = bindingSummary(this.data.binding);
   protected readonly gate = this.data.gate;
 
-  protected readonly code = signal('');
-  /** The demo code (demo builds only, from the demo bindings; never in a production bundle). */
-  protected readonly demoCode = signal<string | null>(null);
   /** Issuance asked for the factor again (nothing was issued): say so above the field. */
   protected readonly askedAgain = signal(false);
 
-  private readonly stepUp = viewChild(NwStepUpCode);
+  private readonly stepUp = viewChild(StepUpVerification);
   private readonly main = viewChild('mainAction', { read: ElementRef<HTMLButtonElement> });
   private readonly dismissButton = viewChild('dismissAction', {
     read: ElementRef<HTMLButtonElement>,
@@ -176,10 +173,6 @@ export class FinancialAuthorizationDialog {
   protected readonly actionKeys = ACTION_KEYS;
 
   constructor() {
-    void inject(APP_ENVIRONMENT)
-      .demo?.load()
-      .then((bindings) => this.demoCode.set(bindings.signIn.code));
-
     if (this.gate.allowed) this.run.open(this.data.binding);
 
     // Leaving the dialog ends the intent and discards its secret.
@@ -209,7 +202,6 @@ export class FinancialAuthorizationDialog {
       if (authorization.step === 'awaitingFactor' && before === 'issuing') {
         // Issuance refused the proof without issuing anything: a fresh code is needed.
         this.askedAgain.set(true);
-        this.code.set('');
       } else if (authorization.step !== 'awaitingFactor' && authorization.step !== 'verifying') {
         this.askedAgain.set(false);
       }
@@ -218,11 +210,16 @@ export class FinancialAuthorizationDialog {
     });
   }
 
+  /** Receipt purposes are factor only: the run cannot take a secret key, and none is offered. */
+  protected verify(proof: StepUpCredential): void {
+    if (proof.method !== 'secretKey') this.run.verify(proof);
+  }
+
   protected act(action: ViewAction, event?: Event): void {
     event?.preventDefault();
     switch (action) {
       case 'verify':
-        this.run.verify({ method: 'totp', code: this.code() });
+        this.stepUp()?.submit();
         return;
       case 'replayIssue':
         this.run.replayIssue();
@@ -240,7 +237,6 @@ export class FinancialAuthorizationDialog {
         this.run.cancel();
         return;
       case 'startAgain':
-        this.code.set('');
         this.run.open(this.data.binding);
         return;
     }

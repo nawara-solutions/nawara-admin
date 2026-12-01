@@ -127,6 +127,8 @@ describe('MockStepUpGateway (simulated; never a Core token)', () => {
         gateway.obtain('admin_invitation.create', {
           method: 'passkey',
           assertion: { credential: 'simulated-assertion' },
+          challengeId: (await firstValueFrom(gateway.passkeyChallenge('admin_invitation.create')))
+            .challengeId,
         }),
       )
     ).token;

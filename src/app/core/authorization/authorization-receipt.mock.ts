@@ -5,7 +5,9 @@ import { DemoWorld } from '../../demo/world/demo-world';
 import { grantsOf } from '../../demo/world/selectors';
 import { DEMO_TOTP_CODE } from '../auth/auth.fixtures';
 import { DemoAuthState } from '../auth/auth.mock-state';
-import { FactorProof } from '../auth/auth.model';
+import { FactorProof, PasskeyStepUpRequest } from '../auth/auth.model';
+import type { OwnerFactorType } from '../auth/step-up-choice';
+import { NO_PASSKEY, demoPasskeyRequest } from '../auth/step-up.mock';
 import { DEMO_LATENCY_MS } from '../context/scope-directory.mock';
 import { AppError } from '../errors/app-error';
 import {
@@ -76,6 +78,40 @@ export class MockReceiptStepUpGateway extends ReceiptStepUpGateway {
   private readonly receipts = inject(DemoReceiptState);
   private readonly now = inject(NW_CLOCK);
 
+  override enrolledFactors(): Observable<readonly OwnerFactorType[] | null> {
+    const session = this.auth.signedIn();
+    const factors = session && this.auth.ownerFactors.get(session.identity.userId);
+    return of(
+      factors ? [...new Set(factors.filter((f) => f.confirmed).map((f) => f.type))] : null,
+    ).pipe(delay(this.latency));
+  }
+
+  override passkeyChallenge(purpose: ReceiptPurpose): Observable<PasskeyStepUpRequest> {
+    return defer((): Observable<PasskeyStepUpRequest> => {
+      const session = this.auth.signedIn();
+      const refused: AppError | null =
+        session === null || this.auth.sessionRevoked(session)
+          ? { kind: 'unauthenticated', status: 401 }
+          : session.identity.adminTier !== 'owner'
+            ? { kind: 'forbidden', code: 'admin_forbidden', status: 403 }
+            : !this.auth.hasConfirmedFactor(session.identity.userId, 'webauthn')
+              ? NO_PASSKEY
+              : null;
+      if (session === null || refused !== null)
+        return timer(this.latency).pipe(switchMap(() => throwError(() => refused)));
+      return of(
+        demoPasskeyRequest(
+          this.auth.issuePasskeyChallenge(
+            'stepUp',
+            purpose,
+            session,
+            this.now() + DEMO_RECEIPT_STEP_UP_LIFETIME_MS,
+          ),
+        ),
+      ).pipe(delay(this.latency));
+    });
+  }
+
   obtain<P extends ReceiptPurpose>(
     purpose: P,
     proof: FactorProof,
@@ -91,7 +127,18 @@ export class MockReceiptStepUpGateway extends ReceiptStepUpGateway {
       const factor = proof.method === 'passkey' ? 'webauthn' : 'totp';
       if (!allowsFactor(purpose, factor))
         return fail({ kind: 'validation', code: 'step_up_unsupported', messages: [], status: 400 });
-      const valid = proof.method === 'passkey' || proof.code.replace(/\s/g, '') === DEMO_TOTP_CODE;
+      const { userId } = session.identity;
+      const proved =
+        proof.method === 'passkey'
+          ? this.auth.consumePasskeyChallenge(
+              proof.challengeId,
+              'stepUp',
+              purpose,
+              session,
+              this.now(),
+            )
+          : proof.code.replace(/\s/g, '') === DEMO_TOTP_CODE;
+      const valid = proved && this.auth.hasConfirmedFactor(userId, factor);
       if (!valid) return fail({ kind: 'unauthenticated', status: 401 });
       const expiresAt = this.now() + DEMO_RECEIPT_STEP_UP_LIFETIME_MS;
       const token = this.receipts.issueStepUp({

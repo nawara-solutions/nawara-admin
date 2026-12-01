@@ -3,6 +3,7 @@ import { TranslocoService } from '@jsverse/transloco';
 import { ActionFailure, failureKey } from '../../../core/actions/action-failure';
 import { ActionContext, ActionRun } from '../../../core/actions/action-run';
 import { AuthSession } from '../../../core/auth/auth-session';
+import { stepUpChoice } from '../../../core/auth/step-up-choice';
 import { StepUpGateway, StepUpPurpose } from '../../../core/auth/step-up.gateway';
 import { ScopeContext } from '../../../core/context/scope-context';
 import { NwDialogService } from '../../../shared/ui/dialog/dialog.service';
@@ -96,6 +97,8 @@ export class OrganizationAdminRoleAction {
   /** The membership whose role change succeeded last (the pages move focus on it). */
   readonly succeeded = signal<{ readonly membershipId: string } | null>(null);
 
+  /** The methods the owner may verify this with (M5); it authorizes nothing. */
+  readonly verification = stepUpChoice(this.stepUp, () => rolePurposeOf(this.input?.admin ?? true));
   readonly run = new ActionRun<RoleChangeInput, void>({
     context: () => this.context(),
     stepUp: (proof) => this.stepUp.obtain(rolePurposeOf(this.input?.admin ?? true), proof),

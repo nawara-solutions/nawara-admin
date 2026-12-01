@@ -13,7 +13,7 @@ import {
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthSession } from '../../../core/auth/auth-session';
-import { APP_ENVIRONMENT } from '../../../core/config/app-environment';
+import { StepUpVerification } from '../../../shared/step-up/step-up-verification';
 import { NwButton } from '../../../shared/ui/button/button';
 import { NwControl, NwFormField } from '../../../shared/ui/form-field/form-field';
 import { NwIcon } from '../../../shared/ui/icon/icon';
@@ -102,7 +102,16 @@ const VERIFY_PROBLEMS = {
  */
 @Component({
   selector: 'adm-password-page',
-  imports: [TranslocoPipe, NwButton, NwControl, NwFormField, NwIcon, NwInlineAlert, NwSpinner],
+  imports: [
+    StepUpVerification,
+    TranslocoPipe,
+    NwButton,
+    NwControl,
+    NwFormField,
+    NwIcon,
+    NwInlineAlert,
+    NwSpinner,
+  ],
   templateUrl: './password.page.html',
   styleUrl: './password.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -133,12 +142,6 @@ export class PasswordPage {
   });
   protected readonly showNew = signal(false);
   protected readonly showConfirmation = signal(false);
-  /** The verification code: cleared on every state change. */
-  protected readonly proofCode = linkedSignal({ source: this.state, computation: () => '' });
-  protected readonly proofError = linkedSignal<unknown, string | null>({
-    source: this.state,
-    computation: () => null,
-  });
 
   protected readonly check = computed(() => checkPassword(this.newPassword()));
   protected readonly mismatch = computed(
@@ -147,7 +150,6 @@ export class PasswordPage {
   protected readonly ready = computed(
     () => this.check().ok && this.newPassword() === this.confirmation(),
   );
-  protected readonly demoCode = signal<string | null>(null);
 
   protected readonly message = computed<Message | null>(() => {
     const phase = this.state().phase;
@@ -161,13 +163,9 @@ export class PasswordPage {
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly newInput = viewChild<ElementRef<HTMLInputElement>>('newInput');
   private readonly confirmInput = viewChild<ElementRef<HTMLInputElement>>('confirmInput');
-  private readonly proofInput = viewChild<ElementRef<HTMLInputElement>>('proofInput');
+  private readonly verification = viewChild(StepUpVerification);
 
   constructor() {
-    void inject(APP_ENVIRONMENT)
-      .demo?.load()
-      .then(({ signIn }) => this.demoCode.set(signIn.code));
-
     // Done or cancelled → back on Security, which says what happened; this page leaves no history entry.
     effect(() => {
       const phase = this.state().phase;
@@ -181,7 +179,6 @@ export class PasswordPage {
       for (const [input, value] of [
         [this.newInput(), this.newPassword()],
         [this.confirmInput(), this.confirmation()],
-        [this.proofInput(), this.proofCode()],
       ] as const) {
         const element = input?.nativeElement;
         if (element && element.value !== value) element.value = value;
@@ -196,7 +193,7 @@ export class PasswordPage {
       const state = this.state();
       const changed = state !== lastState;
       if (changed && state.phase === 'verifying' && state.problem === 'proofRefused')
-        this.proofInput()?.nativeElement.focus();
+        this.verification()?.focus();
       else if (changed && state.phase === 'editing' && state.rejected)
         this.newInput()?.nativeElement.focus();
       else if (view !== shown && shown !== null) this.heading()?.nativeElement.focus();
@@ -225,16 +222,8 @@ export class PasswordPage {
     }
   }
 
-  protected onProof(event: Event): void {
-    this.proofCode.set((event.target as HTMLInputElement).value.replace(/\s/g, ''));
-    this.proofError.set(null);
-  }
-
   protected verify(event: Event): void {
-    event.preventDefault();
-    if (this.verifyBusy()) return;
-    if (!this.flow.verify(this.proofCode()))
-      this.proofError.set('settings.security.password.proofFormat');
+    this.verification()?.submit(event);
   }
 
   protected cancel(): void {

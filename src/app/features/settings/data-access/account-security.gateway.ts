@@ -15,6 +15,8 @@ export interface SecurityFactor {
   /** UTC instants, ISO 8601 with `Z`. */
   readonly createdAt: string | null;
   readonly lastUsedAt: string | null;
+  /** Demo only (M5): added by the simulated passkey demonstration. Core has no such field, so it is absent otherwise. */
+  readonly simulated?: true;
 }
 
 /**

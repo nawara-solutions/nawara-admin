@@ -9,9 +9,12 @@ import {
 } from '@angular/core';
 import { can } from '../../../core/access/capability-policy';
 import { AuthSession } from '../../../core/auth/auth-session';
+import { StepUpCredential } from '../../../core/auth/auth.model';
+import { stepUpChoice } from '../../../core/auth/step-up-choice';
 import { StepUpGateway } from '../../../core/auth/step-up.gateway';
 import { ADAPTER_UNAVAILABLE, AppError, toAppError } from '../../../core/errors/app-error';
 import { AccountSecurityGateway, SecretKeyIssue } from '../data-access/account-security.gateway';
+import { settingsProof } from './settings-proof';
 import { AccountSecurityFacade } from './account-security.facade';
 
 /** Core's key: 13 groups of 4 (P9-S4-0). */
@@ -38,7 +41,7 @@ export type SecretKeyState =
   | { readonly phase: 'idle' }
   /** Reading the factors: the owner confirms it's them with an authenticator code, so one must be confirmed. */
   | { readonly phase: 'checking' }
-  /** No confirmed authenticator (a passkey-only owner): nothing can be confirmed, so nothing is offered. */
+  /** No confirmed factor (the phase keeps its earlier name): nothing can be confirmed, so nothing is offered. */
   | { readonly phase: 'noAuthenticator' }
   /** The factors could not be read: only a manual "Try again". Nothing was sent. */
   | { readonly phase: 'loadFailed' }
@@ -97,9 +100,6 @@ const HOLDS_KEY: ReadonlySet<SecretKeyPhase> = new Set<SecretKeyPhase>([
   'checked',
 ]);
 
-/** A TOTP code: six digits, kept as a string (leading zeroes). */
-const CODE = /^\d{6}$/;
-
 /** The key Core returned, split for display; `raw` is what is copied (Core's own form). */
 interface HeldKey {
   readonly raw: string;
@@ -140,6 +140,8 @@ const instant = (value: unknown): string | null =>
 export class SecretKeyFacade {
   private readonly gateway = inject(AccountSecurityGateway);
   private readonly stepUp = inject(StepUpGateway);
+  /** The methods the owner may confirm this with (M5): factors only. */
+  readonly verification = stepUpChoice(this.stepUp, () => 'owner.secret_key.rotate');
   private readonly session = inject(AuthSession);
   private readonly security = inject(AccountSecurityFacade);
   private readonly pickGroup = inject(SECRET_KEY_CHECK_GROUP);
@@ -214,16 +216,16 @@ export class SecretKeyFacade {
   /**
    * "Create new key": confirms it's the owner with a code from an authenticator they ALREADY use, then sends the
    * rotation once with that grant.
-   * @returns `false` when the code is not six digits (nothing happens) or nothing can be sent now
+   * @returns `false` when the proof may not be sent, e.g. a code that is not six digits (nothing happens) or nothing can be sent now
    */
-  verify(proofCode: string): boolean {
+  verify(credential: StepUpCredential): boolean {
     const state = this.current();
     if (state.phase !== 'verifying' || state.busy || !this.sessionHolds()) return false;
-    const code = proofCode.replace(/\s/g, '');
-    if (!CODE.test(code)) return false;
+    const proof = settingsProof(credential);
+    if (proof === null) return false;
     const run = this.run;
     this.current.set({ phase: 'verifying', busy: true, problem: null });
-    this.stepUp.obtain('owner.secret_key.rotate', { method: 'totp', code }).subscribe({
+    this.stepUp.obtain('owner.secret_key.rotate', proof).subscribe({
       next: (grant) => {
         // Left, or another session meanwhile: the grant is dropped unused.
         if (run !== this.run || !this.sessionHolds()) return;
@@ -354,8 +356,7 @@ export class SecretKeyFacade {
     this.gateway.load().subscribe({
       next: ({ factors }) => {
         if (run !== this.run) return;
-        if (factors.some((f) => f.type === 'totp' && f.confirmed))
-          this.current.set({ phase: 'intro' });
+        if (factors.some((f) => f.confirmed)) this.current.set({ phase: 'intro' });
         else this.current.set({ phase: 'noAuthenticator' });
       },
       error: (thrown: unknown) => {

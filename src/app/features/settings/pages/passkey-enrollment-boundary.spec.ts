@@ -8,7 +8,8 @@ import en from '../../../../i18n/en.json';
 import fr from '../../../../i18n/fr.json';
 import { Actor } from '../../../core/auth/actor';
 import { DEMO_OWNER_ACCOUNT } from '../../../core/auth/auth.fixtures';
-import { SimulatedWebAuthnClient } from '../../../core/auth/auth.mock';
+import { AuthGateway } from '../../../core/auth/auth.gateway';
+import { MockAuthGateway, SimulatedWebAuthnClient } from '../../../core/auth/auth.mock';
 import { DemoAuthState } from '../../../core/auth/auth.mock-state';
 import { AuthSession } from '../../../core/auth/auth-session';
 import { StepUpGateway } from '../../../core/auth/step-up.gateway';
@@ -27,9 +28,9 @@ import {
 import { AccountSecurityPage } from './account-security.page';
 
 /**
- * WP-4.4 Slice B. Passkey registration is not built (docs/ROADMAP.md P9-S4: "passkey registration later"): Admin
- * reads passkeys (the factor list), signs in with one (a simulated prompt in demo builds) and removes one, but never
- * registers one. These tests keep that boundary: nothing offers, calls or fabricates an enrollment.
+ * WP-4.4 Slice B, as changed by M5. REAL passkey registration is not built. Demo builds offer one labelled simulation,
+ * kept apart from the account security gateway; every other build says it is not available. These tests keep that
+ * boundary: nothing registers a real passkey or fabricates key material.
  */
 const owner: Actor = {
   kind: 'owner',
@@ -46,7 +47,7 @@ function stubCredentials() {
   return credentials;
 }
 
-async function renderSecurity() {
+async function renderSecurity(demo = true) {
   vi.stubGlobal('matchMedia', () => ({
     matches: false,
     addEventListener: () => undefined,
@@ -77,10 +78,12 @@ async function renderSecurity() {
       { provide: ACCOUNT_SECURITY_DEMO_SCENARIO, useValue: 'normal' },
       { provide: AccountSecurityGateway, useClass: MockAccountSecurityGateway },
       { provide: StepUpGateway, useClass: MockStepUpGateway },
+      { provide: AuthGateway, useClass: MockAuthGateway },
       AccountSecurityFacade,
     ],
   });
   TestBed.inject(AuthSession).establish(owner);
+  if (!demo) vi.spyOn(TestBed.inject(AuthSession), 'isDemo').mockReturnValue(false);
   const signedIn = {
     identity: { userId: owner.userId, email: owner.email, phone: null, adminTier: owner.kind },
     businessIdentityId: null,
@@ -105,9 +108,9 @@ describe('Passkey enrollment boundary (WP-4.4 Slice B)', { timeout: 15_000 }, ()
     vi.unstubAllGlobals();
   });
 
-  it('the Security page says adding a passkey is not available, in English, French and Arabic, and offers no control for it', async () => {
+  it('outside demo builds, the Security page says it is not available, in English, French and Arabic, and offers no control for it', async () => {
     const credentials = stubCredentials();
-    const { element, settle } = await renderSecurity();
+    const { element, settle } = await renderSecurity(false);
     for (const [lang, copy] of [
       ['en', en],
       ['fr', fr],
@@ -134,6 +137,22 @@ describe('Passkey enrollment boundary (WP-4.4 Slice B)', { timeout: 15_000 }, ()
     expect(credentials.get).not.toHaveBeenCalled();
   });
 
+  it('in demo builds, its one control says it is simulated, in English, French and Arabic', async () => {
+    stubCredentials();
+    const { element, settle } = await renderSecurity();
+    for (const [lang, copy] of [
+      ['en', en],
+      ['fr', fr],
+      ['ar', ar],
+    ] as const) {
+      TestBed.inject(TranslocoService).setActiveLang(lang);
+      await settle();
+      const links = [...element.querySelectorAll('a[href*="passkey"]')];
+      expect(links.map(text), lang).toEqual([copy.settings.security.addPasskey.title]);
+      expect(links[0]?.getAttribute('href')).toBe('/settings/security/add-passkey');
+    }
+  });
+
   it('reading the Security page leaves the session, the signed-in account and its factors unchanged', async () => {
     stubCredentials();
     const { signedIn } = await renderSecurity();
@@ -155,11 +174,19 @@ describe('Passkey enrollment boundary (WP-4.4 Slice B)', { timeout: 15_000 }, ()
     expect(operations).toContain('confirmTotp');
   });
 
-  it('the WebAuthn clients only ask for an existing passkey; none creates one', () => {
-    for (const client of [BrowserWebAuthnClient, SimulatedWebAuthnClient]) {
-      const names = Object.getOwnPropertyNames(client.prototype).filter((n) => n !== 'constructor');
-      expect(names, client.name).toEqual(['get']);
-    }
+  it('the real browser client registers nothing: even asked for the simulation, it refuses without the browser', async () => {
+    const credentials = stubCredentials();
+    expect(
+      Object.getOwnPropertyNames(BrowserWebAuthnClient.prototype).filter(
+        (n) => n !== 'constructor',
+      ),
+    ).toEqual(['get']);
+    TestBed.configureTestingModule({ providers: [BrowserWebAuthnClient] });
+    await expect(TestBed.inject(BrowserWebAuthnClient).simulateRegistration()).rejects.toEqual(
+      new PasskeyPromptError('failed'),
+    );
+    expect(credentials.create).not.toHaveBeenCalled();
+    expect(credentials.get).not.toHaveBeenCalled();
   });
 
   it('the simulated passkey prompt never touches navigator.credentials and fabricates no key material', async () => {
@@ -185,6 +212,12 @@ describe('Passkey enrollment boundary (WP-4.4 Slice B)', { timeout: 15_000 }, ()
     expect(assertion).toEqual({ credential: { type: 'simulated-passkey' } });
     expect(JSON.stringify(assertion)).not.toMatch(
       /rawId|publicKey|signature|attestation|authenticatorData|clientDataJSON|privateKey/,
+    );
+    // The simulated registration is only its label; cancelled, it is nothing.
+    expect(await client.simulateRegistration()).toEqual({ type: 'simulated-passkey-registration' });
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await expect(client.simulateRegistration()).rejects.toEqual(
+      new PasskeyPromptError('cancelled'),
     );
     expect(credentials.create).not.toHaveBeenCalled();
     expect(credentials.get).not.toHaveBeenCalled();

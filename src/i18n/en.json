@@ -17,7 +17,24 @@
       "demoTitle": "Simulated verification.",
       "demoNote": "This demo accepts the code {{code}}. No Nawara Core verification is requested or issued.",
       "back": "Back",
-      "verifying": "Verifying…"
+      "verifying": "Verifying…",
+      "choose": "How do you want to confirm?",
+      "method": {
+        "totp": "Authenticator app",
+        "webauthn": "Passkey",
+        "secretKey": "Secret key"
+      },
+      "passkeyText": "Confirm with a passkey on your account.",
+      "passkeyAction": "Use a passkey",
+      "passkeyWaiting": "Waiting for your passkey…",
+      "passkeyCancelled": "The passkey prompt was cancelled or did not complete. Nothing was sent. You can try again.",
+      "passkeyUnavailable": "A passkey can’t be used here. Nothing was sent. Choose another method.",
+      "secretKeyLabel": "Your secret key",
+      "secretKeyHint": "It is used once, for this action only, and is not kept here. If you don’t have one, choose another method.",
+      "secretKeyRequired": "Enter your secret key.",
+      "noMethod": "You have no method that can confirm this action. Nothing can be sent.",
+      "demoPasskey": "A browser OK / Cancel dialog stands in for the passkey prompt: no passkey is checked and no Nawara Core verification is requested or issued.",
+      "demoSecretKey": "The demo has no preset secret key: only one you created in Settings › Security since this page was last reloaded is accepted. No Nawara Core verification is requested or issued."
     },
     "failure": {
       "validation": "The details were refused. Check them and try again. Nothing was changed.",
@@ -275,7 +292,9 @@
     "assistanceRecovery": "Recovery and surplus",
     "platformSettings": "Platform settings",
     "financialCases": "Financial cases",
-    "financialCase": "Financial case"
+    "financialCase": "Financial case",
+    "recovery": "Simulated owner recovery",
+    "settingsAddPasskey": "Add a passkey (simulated)"
   },
   "shell": {
     "skipToContent": "Skip to content",
@@ -323,7 +342,8 @@
       "changeOrganization": "Current organization: {{name}}. Change organization.",
       "platformSettings": "Settings",
       "financialCases": "Financial cases",
-      "financialCase": "Case"
+      "financialCase": "Case",
+      "addPasskey": "Add passkey (simulated)"
     },
     "context": {
       "label": "Administration scope",
@@ -1065,7 +1085,6 @@
         "continue": "Continue",
         "grantPurpose": "Make an organization admin in {{name}}",
         "removePurpose": "Remove an organization-admin role in {{name}}",
-        "factorHint": "The 6-digit code from your authenticator app. A passkey works too; your secret key is not accepted for this change.",
         "verifyAndGrant": "Verify and make admin",
         "verifyAndRemove": "Verify and remove role",
         "granting": "Granting the organization-admin role…",
@@ -1364,7 +1383,7 @@
       "create": {
         "forOrganization": "For organization",
         "purpose": "Create a join code for “{{name}}”",
-        "stepUpNext": "Next, you confirm with your authenticator app.",
+        "stepUpNext": "Next, you confirm it’s you.",
         "shownOnce": "The code is shown once. Copy it before closing.",
         "continue": "Continue",
         "create": "Create code",
@@ -1441,7 +1460,7 @@
         "openContext": " the code for {{audience}} created {{date}}",
         "title": "Revoke this join code?",
         "body": "The code stops working at once, for good. People who already joined keep their memberships.",
-        "stepUpNext": "Next, you confirm with your authenticator app.",
+        "stepUpNext": "Next, you confirm it’s you.",
         "purpose": "Revoke a join code of “{{name}}”",
         "confirm": "Revoke code",
         "verifyAndRevoke": "Verify and revoke",
@@ -1486,7 +1505,7 @@
       "or": "or",
       "workingCode": "Sign in with a working code",
       "recover": "Recover owner access",
-      "recoverUnavailable": "Owner recovery is not available in this prototype. Nawara Core supports it; its screens come in a later slice."
+      "recoverUnavailable": "Owner recovery is not available in this version of Admin."
     },
     "banner": {
       "failed": "Sign-in failed. Check your details and try again.",
@@ -1497,7 +1516,7 @@
       "returnTo": "Sign in to continue. If your account can open the page you requested, you will return to it.",
       "shiftEnded": "Your working session has ended. Sign in again with a new working code.",
       "signedOut": "You have signed out.",
-      "recoveryRequired": "This account must complete owner recovery before it can continue. Recovery is not available in this prototype.",
+      "recoveryRequired": "This account must complete owner recovery before it can continue.",
       "stepNotAvailable": "The second sign-in step this account uses is not available in this prototype."
     },
     "mfa": {
@@ -1576,7 +1595,8 @@
       "operatorBlocked": "Operator blocked by the owner: sign-in is refused",
       "newOperators": "New operators (contact confirmation)",
       "confirmationCode": "Confirmation code",
-      "operatorNew": "New operator, contact not confirmed"
+      "operatorNew": "New operator, contact not confirmed",
+      "passkeyRegistrationPrompt": "SIMULATED passkey registration (demo only). No passkey, key or credential is created. OK simulates a completed registration; Cancel simulates a cancelled one."
     },
     "workingCode": {
       "requestTitle": "Sign in with a working code",
@@ -1662,6 +1682,44 @@
       "noSetupSubtitle": "There is no setup in progress on this page. Sign in to start setup; it will use a new key.",
       "staleEntry": "If you already added Nawara Admin to your authenticator app during this setup, remove that entry: it will not work with a new setup.",
       "announce": "Authenticator set up. Sign-in successful. Checking your access."
+    },
+    "recovery": {
+      "banner": "Simulated recovery — no real account is recovered.",
+      "startTitle": "Recover owner access",
+      "tokenTitle": "Save your recovery token",
+      "completeTitle": "Complete the recovery",
+      "keyFirst": "You need a secret key. There is none by default: the owner creates one first in Settings › Security, and this demo forgets it when the page is reloaded.",
+      "cooldown": "This demo waits 2 minutes. Nawara Core normally waits 24 hours.",
+      "noAlerts": "No real alerts are sent.",
+      "keyLabel": "Secret key",
+      "keyRequired": "Enter your secret key.",
+      "start": "Start simulated recovery",
+      "starting": "Starting…",
+      "haveToken": "I already have a recovery token",
+      "unchanged": "Nothing has changed yet: your factors and sessions still work.",
+      "availableAt": "You can complete it from {{time}}.",
+      "tokenLabel": "Recovery token",
+      "tokenOnce": "Shown once. If you leave without saving it, start again.",
+      "tokenRequired": "Enter your recovery token.",
+      "copy": "Copy token",
+      "copied": "Token copied.",
+      "copyFailed": "Couldn’t copy. The token is selected: copy it manually.",
+      "saved": "I’ve saved this token.",
+      "continue": "Continue",
+      "ends": "Completing ends every factor and session you have, and uses up your secret key. Your password stays the same.",
+      "notSignedIn": "It doesn’t sign you in: you set up a new authenticator app first.",
+      "finishSetup": "Set up the new authenticator as soon as you complete this. If you leave before finishing, you can’t sign in or recover again, because your secret key has been used. In this demo, reloading the page resets everything.",
+      "complete": "Complete simulated recovery",
+      "completing": "Completing…",
+      "startAgain": "Start a new recovery",
+      "problems": {
+        "failed": "Recovery failed. Check what you entered and try again.",
+        "notYet": "The waiting period isn’t over. Nothing has changed. Enter your token and secret key again later.",
+        "rateLimited": "Too many attempts. Wait a while before trying again.",
+        "unavailable": "Recovery is temporarily unavailable. Nothing has changed. Try again in a moment.",
+        "startUnclear": "We didn’t get an answer. Nothing is sent again. Your factors and sessions are unchanged. If you start again, the new token replaces any earlier one.",
+        "completeUnclear": "We didn’t get an answer. The recovery may have been completed. Nothing is sent again. Go back to sign-in to check."
+      }
     }
   },
   "settings": {
@@ -1907,11 +1965,13 @@
         "unfinishedNote": "This setup was begun but never confirmed. It can’t be used to sign in or to confirm an action.",
         "added": "Added",
         "lastUsed": "Last used",
-        "noUse": "No use recorded"
+        "noUse": "No use recorded",
+        "simulatedPasskey": "Simulated passkey",
+        "simulatedPasskeyNumbered": "Simulated passkey {{number}}"
       },
       "add": {
         "action": "Add an authenticator app",
-        "needsAuthenticator": "To add one here, you confirm it’s you with an authenticator app you already use. Your account has no confirmed authenticator app, and confirming with a passkey is not available here yet.",
+        "needsAuthenticator": "To add one here, you confirm it’s you with a factor you already use. Your account has no confirmed one.",
         "addedNotice": "Authenticator app added. You can use it to sign in and to confirm sensitive actions. It does not make recovery possible on its own: recovery needs your password and your secret key.",
         "cancelledNotice": "Setup cancelled. Nothing was added. An unfinished setup may stay listed as “Setup not finished” until a new setup replaces it.",
         "title": "Add an authenticator app",
@@ -1939,7 +1999,7 @@
         "codeHint": "6 digits, as the new app shows it now.",
         "codeFormat": "Enter the 6-digit code from the new app.",
         "demoNewCode": "Simulated setup: the QR code holds a fictional key, so a real app’s codes won’t work. Enter {{code}} as the new app’s code.",
-        "nextNote": "Next, you confirm it’s you with an authenticator app you already use. The new app can’t be used for that.",
+        "nextNote": "Next, you confirm it’s you with a factor you already use. The new app can’t be used for that.",
         "continue": "Continue",
         "cancel": "Cancel",
         "codeRefused": "That code didn’t match the new app. Enter its current code.",
@@ -1950,11 +2010,11 @@
         "resume": "Back to the code",
         "confirmUnavailable": "The service was unavailable. Your code was not checked and nothing was added. Enter the current code from the new app and try again.",
         "verifyTitle": "Confirm it’s you",
-        "verifyIntro": "Use an authenticator app you already use, not the one you’re adding. This confirmation is only for adding this authenticator.",
+        "verifyIntro": "Use a factor you already use, not the app you’re adding. This confirmation is only for adding this authenticator.",
         "proofLabel": "Code from an authenticator app you already use",
         "proofHint": "6 digits. It is used once.",
         "proofFormat": "Enter the 6-digit code from the authenticator app you already use.",
-        "proofRefused": "That code wasn’t accepted. Enter the current code from an authenticator app you already use.",
+        "proofRefused": "That confirmation wasn’t accepted. Try again, or choose another method.",
         "verificationExpired": "Your confirmation expired before the authenticator was added. Nothing was added. Confirm it’s you again.",
         "verifyUnavailable": "Confirmation is unavailable right now. Nothing was added. Try again in a moment.",
         "submit": "Add authenticator",
@@ -1968,8 +2028,8 @@
         "checkAgain": "Check again",
         "backToSecurity": "Back to Security",
         "messages": {
-          "noAuthenticatorTitle": "An authenticator app you already use is needed",
-          "noAuthenticatorDescription": "To add an authenticator app, you confirm it’s you with an authenticator app you already use. Your account has no confirmed one, and confirming with a passkey is not available here yet. Nothing was started.",
+          "noAuthenticatorTitle": "A factor you already use is needed",
+          "noAuthenticatorDescription": "To add an authenticator app, you confirm it’s you with a factor you already use. Your account has no confirmed one. Nothing was started.",
           "beginRateLimitedTitle": "Too many setup attempts",
           "beginRateLimitedDescription": "Nothing has changed on your account. Wait a while before trying again.",
           "beginUnavailableTitle": "Setup is unavailable",
@@ -1989,7 +2049,7 @@
         "cardTitle": "Secret key",
         "cardBody": "Recovery asks for your secret key together with your password. Admin can’t check whether you have one. Creating a new key replaces any key you have.",
         "action": "Create a new secret key",
-        "needsAuthenticator": "Creating a secret key needs an authenticator app to confirm it’s you. Confirming with a passkey isn’t available here yet.",
+        "needsAuthenticator": "Creating a secret key needs a confirmed factor to confirm it’s you.",
         "steps": {
           "label": "Steps",
           "before": "Before you start",
@@ -2007,7 +2067,7 @@
           "openBody": "If you leave or close the tab before saving it, the key is lost and you’ll need to create another one.",
           "recoveryTitle": "A secret key alone doesn’t recover your account.",
           "recoveryBody": "Recovery also needs your password and follows Nawara Core’s recovery rules, including a waiting period, and it ends every factor and session you have. Creating a key doesn’t guarantee that you can recover your account.",
-          "verifyWith": "You’ll confirm it’s you with an authenticator app you already use.",
+          "verifyWith": "You’ll confirm it’s you with a factor you already use.",
           "acknowledge": "I understand that my current secret key, if I have one, stops working as soon as the new key is created, and that the new key is shown only once.",
           "acknowledgeRequired": "Tick the box to show you understand before you continue.",
           "nothingSent": "Nothing is sent until you confirm it’s you in the next step."
@@ -2020,11 +2080,11 @@
         "resume": "Back to confirming",
         "createAnother": "Create another key",
         "verifyTitle": "Confirm it’s you",
-        "verifyIntro": "Enter the 6-digit code from an authenticator app you already use. Your password and your secret key are not accepted for this change.",
+        "verifyIntro": "Confirm it’s you with a factor you already use. Your password and your secret key are not accepted for this change.",
         "proofLabel": "Authenticator code",
         "proofHint": "6 digits, from an app you already use. The confirmation is used once, for this key only.",
         "proofFormat": "Enter the 6-digit code from your authenticator app.",
-        "proofRefused": "That code didn’t work. Check your app and try again. Nothing was changed.",
+        "proofRefused": "That confirmation wasn’t accepted. Try again, or choose another method.",
         "verificationExpired": "Your confirmation expired before the key was created. Nothing was changed. Confirm it’s you again.",
         "verifyUnavailable": "We couldn’t check your code. Nothing was changed. Try again in a moment.",
         "rateLimited": "Too many attempts. Nothing was changed and nothing is retried automatically. Wait a few minutes, then try again.",
@@ -2074,8 +2134,8 @@
           "leave": "Leave anyway"
         },
         "messages": {
-          "noAuthenticatorTitle": "An authenticator app is needed",
-          "noAuthenticatorDescription": "Creating a secret key needs an authenticator app to confirm it’s you. Confirming with a passkey isn’t available here yet. Nothing was changed.",
+          "noAuthenticatorTitle": "A confirmed factor is needed",
+          "noAuthenticatorDescription": "Creating a secret key needs a confirmed factor to confirm it’s you. Nothing was changed.",
           "loadFailedTitle": "We couldn’t check your account",
           "loadFailedDescription": "Your factors couldn’t be read, so nothing was started. Nothing was changed.",
           "unknownTitle": "We can’t tell whether a new key was created",
@@ -2099,8 +2159,8 @@
         "action": "Remove {{factor}}",
         "blocked": {
           "lastFactor": "Your only confirmed factor can’t be removed. Add another one first.",
-          "noAuthenticator": "Removing a factor needs an authenticator app to confirm it’s you. Confirming with a passkey isn’t available here yet.",
-          "lastAuthenticator": "This is your last authenticator app. Admin confirms sensitive actions with an authenticator app, so add another one before removing this one.",
+          "noAuthenticator": "Your account has no authenticator app. Admin keeps at least one before a factor can be removed: add one first.",
+          "lastAuthenticator": "This is your last authenticator app. Admin keeps at least one on your account, so add another one before removing this one.",
           "unfinished": "This setup was never finished, so it can’t be used. Starting a new setup replaces it."
         },
         "title": "Remove a factor",
@@ -2117,7 +2177,7 @@
         "remaining": "You’ll keep {{count}} confirmed factors.",
         "lastWarningTitle": "You’ll have only one confirmed factor left.",
         "lastWarningBody": "If you lose that device, you won’t be able to sign in or confirm actions until a recovery, which needs your password, your secret key and a waiting period. Consider adding another factor first.",
-        "next": "Next, you’ll confirm it’s you with an authenticator app. The removal is recorded in the audit log.",
+        "next": "Next, you’ll confirm it’s you. The removal is recorded in the audit log.",
         "cancel": "Cancel",
         "continue": "Continue to remove",
         "back": "Back",
@@ -2131,7 +2191,7 @@
         "proofLabel": "Authenticator code",
         "proofHint": "6 digits, from an authenticator app on your account; a code from the app you’re removing is accepted too. The confirmation is used once, for this removal only.",
         "proofFormat": "Enter the 6-digit code from your authenticator app.",
-        "proofRefused": "That code didn’t work. Nothing was removed. Check your app and try again.",
+        "proofRefused": "That confirmation wasn’t accepted. Try again, or choose another method.",
         "verificationExpired": "Your confirmation expired before the factor was removed. Nothing was changed. Confirm it’s you again.",
         "verifyUnavailable": "We couldn’t check your code. Nothing was removed. Try again in a moment.",
         "submitTotp": "Remove authenticator app",
@@ -2159,9 +2219,9 @@
         "title": "Change your password",
         "subtitle": "Used to sign in and, with your secret key, for recovery.",
         "cardTitle": "Password",
-        "cardBody": "Change the password you sign in with. You’ll confirm it’s you with an authenticator app; your current password isn’t asked for.",
+        "cardBody": "Change the password you sign in with. You’ll confirm it’s you with a factor you already use; your current password isn’t asked for.",
         "action": "Change your password",
-        "needsAuthenticator": "Changing your password needs an authenticator app to confirm it’s you. Confirming with a passkey isn’t available here yet.",
+        "needsAuthenticator": "Changing your password needs a confirmed factor to confirm it’s you.",
         "steps": {
           "label": "Steps",
           "password": "New password",
@@ -2170,7 +2230,7 @@
         "before": {
           "title": "Before you change it",
           "forget": "If you forget the new password, Admin can’t reset it for you: recovery needs your password and your secret key.",
-          "noCurrent": "Your current password isn’t asked for: Nawara Core checks an authenticator app instead.",
+          "noCurrent": "Your current password isn’t asked for: Nawara Core checks one of your factors instead.",
           "sessions": "This session stays signed in. Your other sessions are ended the next time they contact Nawara Core; Admin can’t check this."
         },
         "newTitle": "New password",
@@ -2198,11 +2258,11 @@
         "noScore": "These marks only check Nawara Core’s limits; they don’t rate how strong the password is. A password manager can generate and save one.",
         "rejected": "Nawara Core didn’t accept this password. Nothing was changed. Check the limits and try again.",
         "verifyTitle": "Confirm it’s you",
-        "verifyIntro": "Enter the 6-digit code from an authenticator app you already use. Your new password stays only on this page until it is sent.",
+        "verifyIntro": "Confirm it’s you with a factor you already use. Your new password stays only on this page until it is sent.",
         "proofLabel": "Authenticator code",
         "proofHint": "6 digits. The confirmation is used once, for this change only.",
         "proofFormat": "Enter the 6-digit code from your authenticator app.",
-        "proofRefused": "That code didn’t work. Nothing was changed. Check your app and try again.",
+        "proofRefused": "That confirmation wasn’t accepted. Try again, or choose another method.",
         "verificationExpired": "Your confirmation expired before the password was changed. Nothing was changed. Confirm it’s you again.",
         "verifyUnavailable": "We couldn’t check your code. Nothing was changed. Try again in a moment.",
         "rateLimited": "Too many attempts. Nothing was changed and nothing is retried automatically. Wait a few minutes, then try again.",
@@ -2215,8 +2275,8 @@
           "unknownTitle": "We can’t tell whether your password changed",
           "unknownDescription": "Nawara Core didn’t send an answer Admin can use. Your previous password or your new one may now be in force, and Admin can’t check which. This session stays signed in either way, so that tells you nothing. Nothing is retried automatically.",
           "managerNote": "If your password manager saved the new password, keep your previous one too until you’ve signed in once. To be sure which password works, set your password again: you’ll type a new one and confirm it’s you again.",
-          "noAuthenticatorTitle": "An authenticator app is needed",
-          "noAuthenticatorDescription": "Changing your password needs an authenticator app to confirm it’s you. Confirming with a passkey isn’t available here yet. Nothing was changed.",
+          "noAuthenticatorTitle": "A confirmed factor is needed",
+          "noAuthenticatorDescription": "Changing your password needs a confirmed factor to confirm it’s you. Nothing was changed.",
           "loadFailedTitle": "We couldn’t check your account",
           "loadFailedDescription": "Your factors couldn’t be read, so nothing was started. Nothing was changed.",
           "refusedDescription": "Only the Company owner can change their own password, in their current session. Nothing from this page was kept.",
@@ -2265,7 +2325,7 @@
         "passkeyUnavailable": "Adding a passkey isn’t available on this page.",
         "credentialsTitle": "Password & secret key",
         "credentialsHint": "What you sign in with, and what gets you back in if you lose access.",
-        "passwordBody": "You’ll confirm it’s you with an authenticator app — your current password isn’t asked for.",
+        "passwordBody": "You’ll confirm it’s you with a factor you already use — your current password isn’t asked for.",
         "cannotCheck": "Can’t be checked",
         "keyBody": "Recovery asks for it together with your password. Admin can’t tell whether you have one.",
         "keyReplaces": "Creating a new key replaces any key you already have.",
@@ -2287,6 +2347,42 @@
         "keepLastFactor": "Keep your last sign-in factor",
         "authenticatorNeeded": "An authenticator app is needed",
         "keepAuthenticator": "Keep an authenticator app for confirmations"
+      },
+      "cancelRecovery": {
+        "body": "If you didn’t start a recovery, cancel it here (simulated). Your factors and sessions stay as they are.",
+        "action": "Cancel pending recovery",
+        "done": "If a recovery was pending, it has been cancelled.",
+        "refused": "Only the signed-in Company owner can do this. Sign in again if your session has ended.",
+        "failed": "We couldn’t confirm the result. Nothing is sent again automatically; you can safely try again."
+      },
+      "addPasskey": {
+        "title": "Add a passkey (simulated)",
+        "banner": "Simulated — no real passkey is created.",
+        "introTitle": "Before you start",
+        "noCredential": "Your browser and device aren’t asked to register anything.",
+        "demoOnly": "It exists only in this demo, until the page is reloaded.",
+        "label": "It’s listed as “Simulated passkey”, and you can remove it like your other factors.",
+        "next": "Next, you confirm it’s you with a factor you already use.",
+        "continue": "Continue",
+        "purpose": "This confirmation is only for adding the simulated passkey.",
+        "verify": "Confirm and continue",
+        "expired": "Your confirmation was no longer valid. Nothing was added. Confirm it’s you again.",
+        "prompting": "Answer the simulated passkey prompt…",
+        "registering": "Adding the simulated passkey…",
+        "added": "Simulated passkey added. No real passkey was created.",
+        "loading": "Reading your factors…",
+        "loadFailedTitle": "Your factors couldn’t be read",
+        "loadFailedDescription": "Nothing was started. Try again in a moment.",
+        "unknownTitle": "We couldn’t confirm the result",
+        "unknownDescription": "The simulated passkey may or may not have been added. Nothing will be sent again. Check your factors on the Security page.",
+        "checkList": "Check your factors",
+        "refusedDescription": "This is for the Company owner, in their own session. Nothing more will be sent.",
+        "notices": {
+          "cancelled": "Cancelled. Nothing was added.",
+          "refused": "This attempt is no longer valid. Nothing was added. Start again.",
+          "rateLimited": "Too many attempts. Nothing was added. Wait a while before trying again.",
+          "unavailable": "The simulation is unavailable right now. Nothing was added. Try again in a moment."
+        }
       }
     },
     "workspaceDescription": "Your personal preferences for Nawara Admin."
@@ -2452,8 +2548,7 @@
       "onlyPlatformBody": "After this they can sign in but act on no Platform, until you give access again.",
       "lastListedTitle": "No other operator is listed for {{name}}.",
       "lastListedBody": "You can still act on it as the Company owner. This is a warning from the demo operator list, not a Nawara Core rule.",
-      "stepUpNext": "Next: verify it’s you with your authenticator code.",
-      "factorHint": "Nawara Core also accepts a passkey or your secret key for this change; this version of Admin asks for the code. The verification is used once, for this change only.",
+      "stepUpNext": "Next: confirm it’s you.",
       "continue": "Continue",
       "continueRemove": "Continue to remove",
       "grantPurpose": "Give access to {{name}} for",

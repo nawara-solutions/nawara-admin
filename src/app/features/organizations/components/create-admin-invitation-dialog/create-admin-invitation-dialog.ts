@@ -19,6 +19,7 @@ import { filter } from 'rxjs';
 import { APP_ENVIRONMENT } from '../../../../core/config/app-environment';
 import { organizationPath } from '../../../../core/context/scope-context';
 import { NwDatePipe } from '../../../../shared/format/format.pipes';
+import { StepUpVerification } from '../../../../shared/step-up/step-up-verification';
 import { NwButton } from '../../../../shared/ui/button/button';
 import { NwDialog } from '../../../../shared/ui/dialog/dialog';
 import { NwControl, NwFormField } from '../../../../shared/ui/form-field/form-field';
@@ -79,6 +80,7 @@ type CopyState = 'idle' | 'copied' | 'failed';
 @Component({
   selector: 'adm-create-admin-invitation-dialog',
   imports: [
+    StepUpVerification,
     TranslocoPipe,
     AdminInvitationsCard,
     NwButton,
@@ -131,7 +133,6 @@ export class CreateAdminInvitationDialog {
   protected readonly expiry = signal<ExpiryPreset>(DEFAULT_EXPIRY);
   protected readonly binding = signal<Binding>('anyone');
   protected readonly contact = signal('');
-  protected readonly code = signal('');
   private readonly submitted = signal(false);
   /** The last request sent: "Try again" after a refusal that applied nothing sends it again (verified again). */
   private lastInput: CreateInvitationInput | null = null;
@@ -141,7 +142,7 @@ export class CreateAdminInvitationDialog {
   protected readonly confirmingClose = signal(false);
   protected readonly demoCode = signal<string | null>(null);
 
-  private readonly codeInput = viewChild<ElementRef<HTMLInputElement>>('codeInput');
+  private readonly verification = viewChild(StepUpVerification);
   private readonly invitationCode = viewChild<ElementRef<HTMLInputElement>>('invitationCode');
   private readonly mainButton = viewChild('mainButton', { read: ElementRef<HTMLButtonElement> });
   private readonly backToCode = viewChild('backToCode', { read: ElementRef<HTMLButtonElement> });
@@ -259,10 +260,6 @@ export class CreateAdminInvitationDialog {
     if (preset !== undefined) this.expiry.set(preset);
   }
 
-  protected onCode(event: Event): void {
-    this.code.set((event.target as HTMLInputElement).value);
-  }
-
   protected submit(event: Event): void {
     event.preventDefault();
     this.submitted.set(true);
@@ -273,7 +270,6 @@ export class CreateAdminInvitationDialog {
       const result = normaliseContact(this.contact());
       contact = 'value' in result ? result.value : null;
     }
-    this.code.set('');
     this.lastInput = {
       target: this.target,
       request: invitationRequestOf(this.invitationType(), this.expiry(), contact),
@@ -282,8 +278,7 @@ export class CreateAdminInvitationDialog {
   }
 
   protected verify(event: Event): void {
-    event.preventDefault();
-    this.action.run.verify({ method: 'totp', code: this.code() });
+    this.verification()?.submit(event);
   }
 
   protected back(): void {
@@ -292,7 +287,6 @@ export class CreateAdminInvitationDialog {
 
   protected tryAgain(): void {
     if (this.lastInput === null) return;
-    this.code.set('');
     this.action.run.submit(this.lastInput);
   }
 
@@ -354,7 +348,7 @@ export class CreateAdminInvitationDialog {
     if (this.confirmingClose()) this.backToCode()?.nativeElement.focus();
     else if (phase === 'succeeded') this.selectCode();
     else if (phase === 'editing') this.focusField('invitation-type');
-    else if (phase === 'verifying' && !this.busy()) this.codeInput()?.nativeElement.focus();
+    else if (phase === 'verifying' && !this.busy()) this.verification()?.focus();
     else if (phase === 'failed') this.mainButton()?.nativeElement.focus();
   }
 }

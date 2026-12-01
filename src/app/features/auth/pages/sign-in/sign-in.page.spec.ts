@@ -1,11 +1,17 @@
+import { APP_ENVIRONMENT } from '../../../../core/config/app-environment';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import en from '../../../../../i18n/en.json';
 import { configureAuthPage, fail, settle, text, type } from '../../testing/auth-testing';
 import { SignInPage } from './sign-in.page';
 
-async function render(query: Record<string, string> = {}) {
-  const setup = configureAuthPage(SignInPage, query);
+async function render(query: Record<string, string> = {}, demo = true) {
+  // Outside demo builds, no simulated recovery (M5).
+  const setup = configureAuthPage(
+    SignInPage,
+    query,
+    demo ? [] : [{ provide: APP_ENVIRONMENT, useValue: { production: false, demo: null } }],
+  );
   const fixture = TestBed.createComponent(SignInPage);
   await settle(fixture);
   const page = fixture.nativeElement as HTMLElement;
@@ -111,8 +117,8 @@ describe('SignInPage', () => {
     expect(link?.closest('form')).toBeNull();
   });
 
-  it('keeps the recovery entry unavailable, saying why in a tooltip', async () => {
-    const { page } = await render();
+  it('outside demo builds, keeps the recovery entry unavailable, saying why in a tooltip', async () => {
+    const { page } = await render({}, false);
     const button = page.querySelector<HTMLButtonElement>('.sign-in__link');
     expect(button?.tagName).toBe('BUTTON');
     expect(text(button)).toBe(en.auth.signIn.recover);
@@ -122,8 +128,8 @@ describe('SignInPage', () => {
     expect(text(note)).toBe(en.auth.signIn.recoverUnavailable);
   });
 
-  it('does nothing when the unavailable recovery entry is activated, and keeps it reachable by keyboard', async () => {
-    const { fixture, page, navigations, gateway } = await render();
+  it('outside demo builds, does nothing when the unavailable recovery entry is activated, and keeps it reachable by keyboard', async () => {
+    const { fixture, page, navigations, gateway } = await render({}, false);
     let logins = 0;
     const login = gateway.login.bind(gateway);
     gateway.login = () => {
@@ -143,6 +149,13 @@ describe('SignInPage', () => {
     expect(logins).toBe(0);
     expect(page.querySelector('nw-inline-alert')).toBeNull();
     expect(text(page.querySelector('h1'))).toBe(en.auth.signIn.title);
+  });
+
+  it('in demo builds, links to the simulated recovery instead (M5)', async () => {
+    const { page } = await render();
+    const link = page.querySelector<HTMLAnchorElement>('[data-recovery-link]');
+    expect(link?.getAttribute('href')).toBe('/login/recovery');
+    expect(text(link)).toBe(en.auth.signIn.recover);
   });
 
   it('goes to the authenticator setup for enrollment, and shows recovery as its own state', async () => {

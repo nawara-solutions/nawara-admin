@@ -14,6 +14,7 @@ import {
   MfaMethod,
   PasskeyAssertion,
   PasskeyRequest,
+  RecoveryStart,
   TotpEnrollment,
 } from '../../../core/auth/auth.model';
 import { WebAuthnClient } from '../../../core/auth/webauthn-client';
@@ -127,6 +128,28 @@ export class ScriptedAuthGateway extends AuthGateway {
   confirmOperatorContact(identifier: OperatorIdentifier, code: string): Observable<void> {
     this.confirmCalls.push({ identifier, code });
     return this.confirmAnswer;
+  }
+  startAnswer: Observable<RecoveryStart> = of({
+    recoveryToken: 'recovery-token',
+    availableAt: '2026-10-30T12:02:00.000Z',
+  });
+  completeAnswer: Observable<string> = of('recovery-enrollment');
+  readonly recoveryCalls: unknown[][] = [];
+  startRecovery(
+    contact: OperatorIdentifier,
+    password: string,
+    secretKey: string,
+  ): Observable<RecoveryStart> {
+    this.recoveryCalls.push(['start', contact, password, secretKey]);
+    return this.startAnswer;
+  }
+  completeRecovery(token: string, secretKey: string): Observable<string> {
+    this.recoveryCalls.push(['complete', token, secretKey]);
+    return this.completeAnswer;
+  }
+  cancelRecovery(): Observable<void> {
+    this.recoveryCalls.push(['cancel']);
+    return of(undefined);
   }
   me(): Observable<Identity> {
     return of(this.identity);

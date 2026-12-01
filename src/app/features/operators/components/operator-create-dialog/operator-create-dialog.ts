@@ -13,9 +13,9 @@ import {
 import { TranslocoPipe } from '@jsverse/transloco';
 import { retryOf } from '../../../../core/actions/action-failure';
 import { APP_ENVIRONMENT } from '../../../../core/config/app-environment';
+import { StepUpVerification } from '../../../../shared/step-up/step-up-verification';
 import { NwButton } from '../../../../shared/ui/button/button';
 import { NwIconButton } from '../../../../shared/ui/icon-button/icon-button';
-import { NwControl, NwFormField } from '../../../../shared/ui/form-field/form-field';
 import { NwIcon } from '../../../../shared/ui/icon/icon';
 import { NwInlineAlert } from '../../../../shared/ui/inline-alert/inline-alert';
 import { NwSpinner } from '../../../../shared/ui/spinner/spinner';
@@ -57,11 +57,10 @@ const PROBLEM_KEYS = {
 @Component({
   selector: 'adm-operator-create-dialog',
   imports: [
+    StepUpVerification,
     TranslocoPipe,
     NwButton,
-    NwControl,
     NwIconButton,
-    NwFormField,
     NwIcon,
     NwInlineAlert,
     NwSpinner,
@@ -83,7 +82,6 @@ export class OperatorCreateDialog {
 
   protected readonly kind = signal<ContactKind>('email');
   protected readonly value = signal('');
-  protected readonly code = signal('');
   /** The contact last submitted (normalized): what the verification is for and what a reload searches for. */
   protected readonly sent = signal<OperatorContact | null>(null);
   /** The client-side checks, shown once the person tried to submit. */
@@ -92,7 +90,7 @@ export class OperatorCreateDialog {
   protected readonly demoCode = signal<string | null>(null);
 
   private readonly valueInput = viewChild<OperatorContactField>('valueInput');
-  private readonly codeInput = viewChild<ElementRef<HTMLInputElement>>('codeInput');
+  private readonly verification = viewChild(StepUpVerification);
   private readonly mainButton = viewChild<ElementRef<HTMLButtonElement>>('mainButton');
 
   protected readonly sentText = computed(() => {
@@ -191,10 +189,6 @@ export class OperatorCreateDialog {
     this.value.set(value);
   }
 
-  protected onCode(event: Event): void {
-    this.code.set((event.target as HTMLInputElement).value);
-  }
-
   protected submit(event: Event): void {
     event.preventDefault();
     if (this.busy()) return;
@@ -209,13 +203,11 @@ export class OperatorCreateDialog {
       parsed.contact.kind === 'phone' ? parsed.contact.phone.slice(4) : contactText(parsed.contact),
     );
     this.sent.set(parsed.contact);
-    this.code.set('');
     this.action.run.submit(parsed.contact);
   }
 
   protected verify(event: Event): void {
-    event.preventDefault();
-    this.action.run.verify({ method: 'totp', code: this.code() });
+    this.verification()?.submit(event);
   }
 
   protected back(): void {
@@ -224,7 +216,6 @@ export class OperatorCreateDialog {
   }
 
   protected tryAgain(): void {
-    this.code.set('');
     this.action.retry();
   }
 
@@ -245,7 +236,7 @@ export class OperatorCreateDialog {
   private focusFor(phase: string): void {
     if (phase === 'editing' || (phase === 'failed' && this.formFailure() !== null))
       this.valueInput()?.focus();
-    else if (phase === 'verifying' && !this.busy()) this.codeInput()?.nativeElement.focus();
+    else if (phase === 'verifying' && !this.busy()) this.verification()?.focus();
     else if (phase === 'failed') this.mainButton()?.nativeElement.focus();
   }
 }

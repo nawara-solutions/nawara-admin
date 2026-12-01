@@ -39,7 +39,7 @@ const FACTOR_TYPES = {
  * Settings → Security (`/settings/security`, P9-S4a; docs/design/p9-s4-account-security.md), the owner only: their
  * factors (type, confirmed or an unfinished setup, when added and last used, as far as known), how factors protect
  * sensitive actions, and what recovery needs, stated without promises. Whether a secret key exists is not shown: Core
- * has no read of it (CF-54). Two actions, each offered only when a confirmed authenticator exists to confirm it's you
+ * has no read of it (CF-54). Two actions, each offered only when a confirmed factor exists to confirm it's you
  * with (otherwise disabled, with the reason): "Add an authenticator app" (P9-S4b) and "Create a new secret key"
  * (P9-S4c); after either, a one-time notice. Each confirmed factor offers "Remove" (P9-S4d) in a dialog over the
  * page-scoped `RemoveFactorFacade`, or says why it cannot be removed from Admin (the last confirmed factor, the last
@@ -122,7 +122,7 @@ export class AccountSecurityPage {
   }
 
   protected labelOf(factor: SecurityFactor) {
-    return factorLabel(factor.type, this.numbers().get(factor.id) ?? null);
+    return factorLabel(factor, this.numbers().get(factor.id) ?? null);
   }
 
   /** Opens the removal dialog (an alertdialog, focus on Cancel once the fresh read is in). */
