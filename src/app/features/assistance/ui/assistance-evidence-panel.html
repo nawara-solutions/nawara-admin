@@ -87,7 +87,11 @@
             <div class="assistance-evidence__ref" [attr.data-reference]="ref.kind">
               <dt>{{ referenceKeys[ref.kind] | transloco }}</dt>
               <dd>
-                <code dir="ltr" [attr.title]="ref.id">…{{ shortRef(ref.id) }}</code>
+                @if (ref.kind === 'paymentRequest') {
+                  <adm-payment-request-ref [id]="ref.id" />
+                } @else {
+                  <code dir="ltr" [attr.title]="ref.id">…{{ shortRef(ref.id) }}</code>
+                }
               </dd>
             </div>
           }

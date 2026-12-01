@@ -1,3 +1,5 @@
+import { CreateJoinCodeAction } from '../application/join-code.actions';
+import { JoinCodesFacade } from '../application/join-codes.facade';
 import { CreateAdminInvitationAction } from '../application/admin-invitation.actions';
 import {
   OrganizationDetailsPanel,
@@ -60,6 +62,8 @@ const UNAVAILABLE: Metric = { status: 'unavailable' };
 export class OrganizationDetailPage {
   protected readonly facade = inject(OrganizationDetailFacade);
   protected readonly invitationCreate = inject(CreateAdminInvitationAction);
+  protected readonly joinCodes = inject(JoinCodesFacade);
+  protected readonly joinCodeCreate = inject(CreateJoinCodeAction);
   protected readonly members = inject(OrganizationMembersFacade);
   protected showMembers(status: ListableMembershipStatus): void {
     this.members.search.set('');

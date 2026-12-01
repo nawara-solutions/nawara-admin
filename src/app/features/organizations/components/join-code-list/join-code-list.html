@@ -1,0 +1,125 @@
+@let view = facade.view();
+<h3 #heading id="join-code-list-title" class="join-code-list__title" tabindex="-1">
+  {{ 'organizations.joinCodes.list.title' | transloco }}
+</h3>
+@switch (view.status) {
+  @case ('ready') {
+    @if (facade.createUncertain()) {
+      <p class="join-code-list__note" role="note" data-uncertain>
+        <nw-icon name="circle-alert" size="sm" />
+        {{ 'organizations.joinCodes.uncertainNote' | transloco }}
+      </p>
+    }
+    @if (view.codes.length === 0) {
+      <p class="join-code-list__muted" data-empty>
+        {{ 'organizations.joinCodes.empty' | transloco }}
+      </p>
+    } @else {
+      <ul class="join-code-list__items" role="list">
+        @for (code of view.codes; track code.id) {
+          @let state = status[code.status];
+          <li class="join-code-list__item" [attr.data-status]="code.status">
+            <div class="join-code-list__main">
+              <nw-status-badge [tone]="state.tone">{{ state.key | transloco }}</nw-status-badge>
+              <bdi class="join-code-list__audience" translate="no">{{ code.audience }}</bdi>
+            </div>
+            <dl class="join-code-list__facts">
+              <div>
+                <dt>{{ 'organizations.joinCodes.list.approval' | transloco }}</dt>
+                <dd>
+                  {{
+                    (code.requiresApproval
+                      ? 'organizations.joinCodes.list.approvalRequired'
+                      : 'organizations.joinCodes.list.approvalNotRequired'
+                    ) | transloco
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt>{{ 'organizations.joinCodes.list.subscription' | transloco }}</dt>
+                <dd>
+                  {{
+                    (code.requiresSubscription
+                      ? 'organizations.joinCodes.list.subscriptionHinted'
+                      : 'organizations.joinCodes.list.subscriptionNotHinted'
+                    ) | transloco
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt>{{ 'organizations.joinCodes.list.uses' | transloco }}</dt>
+                <dd data-uses>
+                  @if (code.maxUses === null) {
+                    {{
+                      'organizations.joinCodes.list.usedUnlimited'
+                        | transloco: { used: code.usedCount | nwNumber }
+                    }}
+                  } @else {
+                    {{
+                      'organizations.joinCodes.list.usedOf'
+                        | transloco
+                          : { used: code.usedCount | nwNumber, max: code.maxUses | nwNumber }
+                    }}
+                  }
+                </dd>
+              </div>
+              <div>
+                <dt>{{ 'organizations.joinCodes.list.created' | transloco }}</dt>
+                <dd>{{ code.createdAt | nwDate: 'date-time' }}</dd>
+              </div>
+              <div>
+                @if (code.revokedAt !== null) {
+                  <dt>{{ 'organizations.joinCodes.list.revokedOn' | transloco }}</dt>
+                  <dd>{{ code.revokedAt | nwDate: 'date-time' }}</dd>
+                } @else if (code.status === 'expired') {
+                  <dt>{{ 'organizations.joinCodes.list.expiredOn' | transloco }}</dt>
+                  <dd>{{ code.expiresAt | nwDate: 'date-time' }}</dd>
+                } @else {
+                  <dt>{{ 'organizations.joinCodes.list.expires' | transloco }}</dt>
+                  <dd>{{ code.expiresAt | nwDate: 'date-time' }}</dd>
+                }
+              </div>
+            </dl>
+            @if (code.revokedAt === null && revokeAction.available) {
+              <button
+                nw-button
+                variant="secondary"
+                size="sm"
+                type="button"
+                class="join-code-list__revoke"
+                (click)="revoke(code)"
+              >
+                {{ 'organizations.joinCodes.revoke.open' | transloco }}
+                <span class="nw-visually-hidden">{{
+                  'organizations.joinCodes.revoke.openContext'
+                    | transloco
+                      : { audience: code.audience, date: code.createdAt | nwDate: 'date-time' }
+                }}</span>
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+    <p class="join-code-list__muted">
+      <nw-icon name="info" size="sm" />{{ 'organizations.joinCodes.footnote' | transloco }}
+    </p>
+  }
+  @case ('notInBuild') {
+    <p class="join-code-list__muted">{{ 'organizations.joinCodes.notInBuild' | transloco }}</p>
+  }
+  @case ('error') {
+    <p class="join-code-list__note">
+      <nw-icon name="circle-alert" size="sm" />
+      <span>{{ 'organizations.joinCodes.error' | transloco }}</span>
+      <button nw-button variant="ghost" size="sm" type="button" (click)="facade.reload()">
+        {{ 'organizations.states.retry' | transloco }}
+      </button>
+    </p>
+  }
+  @default {
+    <p class="join-code-list__muted" role="status">
+      {{ 'organizations.joinCodes.loading' | transloco }}
+    </p>
+  }
+}

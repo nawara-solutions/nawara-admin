@@ -13,7 +13,9 @@ import {
   UnavailableAdminInvitationGateway,
 } from '../data-access/admin-invitation.gateway';
 import { MockAdminInvitationGateway } from '../data-access/admin-invitation.mock';
-import { ADMIN_INVITATION_PROVIDERS } from '../organization-actions.providers';
+import { ADMIN_INVITATION_PROVIDERS, JOIN_CODE_PROVIDERS } from '../organization-actions.providers';
+import { JoinCodeGateway, UnavailableJoinCodeGateway } from '../data-access/join-code.gateway';
+import { MockJoinCodeGateway } from '../data-access/join-code.mock';
 
 /**
  * Test-only: the Organization actions ("Create organization", "Edit details", admin invitations) and their gateways, for a spec that
@@ -27,6 +29,10 @@ export function organizationActionTestProviders(demo: boolean): Provider[] {
       useClass: demo ? MockOrganizationCommandGateway : UnavailableOrganizationCommandGateway,
     },
     {
+      provide: JoinCodeGateway,
+      useClass: demo ? MockJoinCodeGateway : UnavailableJoinCodeGateway,
+    },
+    {
       provide: AdminInvitationGateway,
       useClass: demo ? MockAdminInvitationGateway : UnavailableAdminInvitationGateway,
     },
@@ -35,5 +41,6 @@ export function organizationActionTestProviders(demo: boolean): Provider[] {
     EditOrganizationAction,
     // Detail-route state (it needs the spec's OrganizationDetailFacade, created only when a detail page asks for it).
     ...ADMIN_INVITATION_PROVIDERS,
+    ...JOIN_CODE_PROVIDERS,
   ];
 }

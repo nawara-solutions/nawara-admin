@@ -23,6 +23,7 @@ import { AssistanceSettlementsFacade } from '../assistance/application/assistanc
 import { UnavailableAssistanceGateway } from '../assistance/data-access/assistance.gateway';
 import { BillingFacade } from './application/billing.facade';
 import { UnavailableBillingGateway } from './data-access/billing.gateway';
+import { UnavailableFinancialCaseGateway } from './data-access/financial-case.gateway';
 import { loadBillingRoutes } from './billing.routes';
 
 const PRODUCTION: AppEnvironment = { production: true, demo: null };
@@ -78,6 +79,7 @@ describe('billing routes (P7-S3)', () => {
     const providers = (root?.providers ?? []) as (Provider & { useClass?: unknown })[];
     expect(providers.map((p) => (typeof p === 'function' ? p : p.useClass))).toEqual([
       UnavailableBillingGateway,
+      UnavailableFinancialCaseGateway,
       BillingFacade,
     ]);
     await expect(firstValueFrom(new UnavailableBillingGateway().followUps())).rejects.toMatchObject(
@@ -86,6 +88,28 @@ describe('billing routes (P7-S3)', () => {
         code: ADAPTER_UNAVAILABLE,
       },
     );
+  });
+
+  it('guards the financial cases (M3) for the owner only, below Billing, unavailable in production', async () => {
+    const routes = await loadBillingRoutes(PRODUCTION);
+    for (const path of ['cases', 'cases/:kind/:caseId']) {
+      const route = routes.find((r) => r.path === path);
+      if (!route) throw new Error(`no ${path} route`);
+      expect(guardResult(route, owner), path).toBe(true);
+      TestBed.resetTestingModule();
+      expect(guardResult(route, operator), path).toBe('/forbidden');
+      TestBed.resetTestingModule();
+      const providers = (route.providers ?? []) as (Provider & { useClass?: unknown })[];
+      expect(providers.map((p) => (typeof p === 'function' ? p : p.useClass))).toContain(
+        UnavailableFinancialCaseGateway,
+      );
+    }
+    const gateway = new UnavailableFinancialCaseGateway();
+    for (const answer of [gateway.list(), gateway.get()])
+      await expect(firstValueFrom<unknown>(answer)).rejects.toMatchObject({
+        kind: 'unavailable',
+        code: ADAPTER_UNAVAILABLE,
+      });
   });
 
   it('guards /billing/assistance with its own owner-only capability (A4), below Billing in the breadcrumbs', async () => {

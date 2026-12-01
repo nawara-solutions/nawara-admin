@@ -1,0 +1,440 @@
+@let current = state();
+@let result = created();
+<nw-dialog
+  size="side"
+  [title]="
+    (confirmingClose()
+      ? 'organizations.joinCodes.code.closeTitle'
+      : result
+        ? 'organizations.joinCodes.code.title'
+        : current.phase === 'verifying'
+          ? 'actions.stepUp.title'
+          : 'organizations.joinCodes.title'
+    ) | transloco
+  "
+  [closeLabel]="'common.close' | transloco"
+  [busy]="busy()"
+  [guarded]="guarded()"
+  (closeRequested)="requestClose()"
+>
+  @if (current.phase === 'editing') {
+    <div
+      class="join-codes__tabs"
+      role="tablist"
+      [attr.aria-label]="'organizations.joinCodes.title' | transloco"
+    >
+      <button
+        id="join-code-tab-create"
+        type="button"
+        role="tab"
+        [attr.aria-selected]="tab() === 'create'"
+        [attr.tabindex]="tab() === 'create' ? 0 : -1"
+        aria-controls="join-code-create-panel"
+        (click)="tab.set('create')"
+        (keydown)="onTabKey($event)"
+      >
+        {{ 'organizations.joinCodes.createTab' | transloco }}
+      </button>
+      <button
+        id="join-code-tab-manage"
+        type="button"
+        role="tab"
+        [attr.aria-selected]="tab() === 'manage'"
+        [attr.tabindex]="tab() === 'manage' ? 0 : -1"
+        aria-controls="join-code-manage-panel"
+        (click)="tab.set('manage')"
+        (keydown)="onTabKey($event)"
+      >
+        {{ 'organizations.joinCodes.manageTab' | transloco }}
+      </button>
+    </div>
+  }
+  @if (current.phase === 'editing' && tab() === 'manage') {
+    <div id="join-code-manage-panel" role="tabpanel" aria-labelledby="join-code-tab-manage">
+      <adm-join-code-list [target]="target" />
+    </div>
+  } @else {
+    <div
+      id="join-code-create-panel"
+      [attr.role]="current.phase === 'editing' ? 'tabpanel' : null"
+      [attr.aria-labelledby]="current.phase === 'editing' ? 'join-code-tab-create' : null"
+    >
+      @if (confirmingClose()) {
+        <div class="join-codes__body">
+          <p>{{ 'organizations.joinCodes.code.closeBody' | transloco }}</p>
+        </div>
+      } @else if (result) {
+        <div class="join-codes__body" data-created>
+          <nw-inline-alert tone="warning">
+            <strong>{{ 'organizations.joinCodes.code.warningTitle' | transloco }}</strong>
+            {{ 'organizations.joinCodes.code.warningBody' | transloco }}
+          </nw-inline-alert>
+          <div class="join-codes__code-row">
+            <nw-form-field
+              class="join-codes__code-field"
+              [label]="'organizations.joinCodes.code.label' | transloco"
+              [error]="
+                copy() === 'failed'
+                  ? ('organizations.joinCodes.code.copyFailed' | transloco)
+                  : undefined
+              "
+            >
+              <input
+                #joinCodeField
+                nwControl
+                class="join-codes__code"
+                type="text"
+                name="join-code"
+                readonly
+                dir="ltr"
+                translate="no"
+                autocomplete="off"
+                spellcheck="false"
+                [value]="result.code"
+                (focus)="selectCode()"
+              />
+            </nw-form-field>
+            <button
+              nw-button
+              type="button"
+              [variant]="copy() === 'copied' ? 'secondary' : 'primary'"
+              (click)="copyCode()"
+            >
+              <nw-icon
+                [name]="copy() === 'copied' ? 'circle-check' : 'clipboard-list'"
+                size="sm"
+              />{{
+                (copy() === 'copied'
+                  ? 'organizations.joinCodes.code.copied'
+                  : 'organizations.joinCodes.code.copy'
+                ) | transloco
+              }}
+            </button>
+          </div>
+          <p class="join-codes__copy-status" role="status">
+            @if (copy() === 'copied') {
+              {{ 'organizations.joinCodes.code.copiedStatus' | transloco }}
+            }
+          </p>
+          <dl class="join-codes__facts">
+            <div>
+              <dt>{{ 'organizations.joinCodes.list.organization' | transloco }}</dt>
+              <dd>
+                <bdi>{{ target.organizationName }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'organizations.joinCodes.list.audience' | transloco }}</dt>
+              <dd>
+                <bdi translate="no">{{ result.audience }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'organizations.joinCodes.list.approval' | transloco }}</dt>
+              <dd>
+                {{
+                  (result.requiresApproval
+                    ? 'organizations.joinCodes.list.approvalRequired'
+                    : 'organizations.joinCodes.list.approvalNotRequired'
+                  ) | transloco
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'organizations.joinCodes.list.uses' | transloco }}</dt>
+              <dd>
+                @if (result.maxUses === null) {
+                  {{ 'organizations.joinCodes.list.unlimited' | transloco }}
+                } @else {
+                  {{ result.maxUses | nwNumber }}
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'organizations.joinCodes.list.expires' | transloco }}</dt>
+              <dd>{{ result.expiresAt | nwDate: 'date-time' }}</dd>
+            </div>
+          </dl>
+          @if (demoCode()) {
+            <p class="join-codes__demo-chip">
+              <nw-icon name="flask-conical" size="sm" />{{
+                'organizations.joinCodes.simulated' | transloco
+              }}
+            </p>
+          }
+        </div>
+      } @else {
+        @switch (current.phase) {
+          @case ('verifying') {
+            <form
+              id="create-join-code-verify"
+              class="join-codes__body"
+              novalidate
+              (submit)="verify($event)"
+            >
+              <p class="join-codes__parent" id="create-join-code-purpose">
+                <span class="join-codes__label">{{
+                  'actions.stepUp.purposeIntro' | transloco
+                }}</span>
+                <strong>{{
+                  'organizations.joinCodes.create.purpose'
+                    | transloco: { name: isolatedOrganization }
+                }}</strong>
+              </p>
+              <nw-form-field
+                [label]="'actions.stepUp.codeLabel' | transloco"
+                [hint]="'actions.stepUp.codeHint' | transloco"
+                [error]="failureKey() ? (failureKey()! | transloco) : undefined"
+              >
+                <input
+                  #codeInput
+                  nwControl
+                  class="join-codes__otp"
+                  type="text"
+                  name="step-up-code"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  spellcheck="false"
+                  dir="ltr"
+                  aria-describedby="create-join-code-purpose"
+                  [value]="stepUpCode()"
+                  [readOnly]="busy()"
+                  (input)="onStepUpCode($event)"
+                />
+              </nw-form-field>
+              @if (demoCode(); as demo) {
+                <p class="join-codes__demo-chip" role="note">
+                  <nw-icon name="flask-conical" size="sm" />
+                  <span>
+                    <strong>{{ 'actions.stepUp.demoTitle' | transloco }}</strong>
+                    {{ 'actions.stepUp.demoNote' | transloco: { code: demo } }}
+                  </span>
+                </p>
+              }
+            </form>
+          }
+          @case ('pending') {
+            <div class="join-codes__body">
+              <p class="join-codes__status" role="status">
+                <nw-spinner />{{ 'organizations.joinCodes.create.creating' | transloco }}
+              </p>
+            </div>
+          }
+          @default {
+            @let failure = current.phase === 'failed' ? current.failure : null;
+            @if (failure && failure.kind !== 'validation') {
+              <div class="join-codes__body">
+                <nw-inline-alert
+                  [tone]="
+                    failure.kind === 'outcomeUnknown' || failure.kind === 'refused'
+                      ? 'danger'
+                      : 'warning'
+                  "
+                >
+                  {{ failureKey()! | transloco }}
+                </nw-inline-alert>
+              </div>
+            } @else {
+              <form
+                #form
+                id="create-join-code-form"
+                class="join-codes__body"
+                novalidate
+                (submit)="submit($event)"
+              >
+                <p class="join-codes__parent">
+                  <span class="join-codes__label">{{
+                    'organizations.joinCodes.create.forOrganization' | transloco
+                  }}</span>
+                  <bdi>{{ target.organizationName }}</bdi>
+                </p>
+                @if (failure?.kind === 'validation') {
+                  <nw-inline-alert tone="danger">
+                    {{ 'organizations.joinCodes.failure.validation' | transloco }}
+                  </nw-inline-alert>
+                }
+                <nw-form-field
+                  [label]="'organizations.joinCodes.form.audienceLabel' | transloco"
+                  [hint]="
+                    'organizations.joinCodes.form.audienceHint' | transloco: { max: audienceMax }
+                  "
+                  [error]="
+                    audienceError()
+                      ? (audienceError()! | transloco: { max: audienceMax })
+                      : undefined
+                  "
+                  required
+                >
+                  <input
+                    nwControl
+                    type="text"
+                    name="join-code-audience"
+                    dir="ltr"
+                    translate="no"
+                    autocomplete="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    [attr.maxlength]="audienceMax"
+                    [value]="audience()"
+                    (input)="onAudience($event)"
+                  />
+                </nw-form-field>
+                <div class="join-codes__options">
+                  <nw-checkbox data-requires-approval [(checked)]="requiresApproval">
+                    {{ 'organizations.joinCodes.form.approvalLabel' | transloco }}
+                    <span class="join-codes__hint">{{
+                      'organizations.joinCodes.form.approvalHint' | transloco
+                    }}</span>
+                  </nw-checkbox>
+                  <nw-checkbox data-requires-subscription [(checked)]="requiresSubscription">
+                    {{ 'organizations.joinCodes.form.subscriptionLabel' | transloco }}
+                    <span class="join-codes__hint">{{
+                      'organizations.joinCodes.form.subscriptionHint' | transloco
+                    }}</span>
+                  </nw-checkbox>
+                </div>
+                <nw-form-field
+                  [label]="'organizations.joinCodes.form.expiryLabel' | transloco"
+                  [hint]="'organizations.joinCodes.form.expiryHint' | transloco"
+                >
+                  <select nwControl name="join-code-expiry" (change)="onExpiry($event)">
+                    @for (preset of presets; track preset) {
+                      <option [value]="preset" [selected]="preset === expiry()">
+                        {{ expiryKeys[preset] | transloco }}
+                      </option>
+                    }
+                  </select>
+                </nw-form-field>
+                <nw-form-field
+                  [label]="'organizations.joinCodes.form.maxUsesLabel' | transloco"
+                  [hint]="
+                    'organizations.joinCodes.form.maxUsesHint' | transloco: { max: maxUsesLimit }
+                  "
+                  [error]="
+                    maxUsesError()
+                      ? (maxUsesError()! | transloco: { max: maxUsesLimit })
+                      : undefined
+                  "
+                >
+                  <input
+                    nwControl
+                    type="text"
+                    name="join-code-max-uses"
+                    inputmode="numeric"
+                    dir="ltr"
+                    autocomplete="off"
+                    [value]="maxUses()"
+                    (input)="onMaxUses($event)"
+                  />
+                </nw-form-field>
+                <ul class="join-codes__notes" role="list">
+                  @if (facade.ownerActs()) {
+                    <li>
+                      <nw-icon name="shield-check" size="sm" />{{
+                        'organizations.joinCodes.create.stepUpNext' | transloco
+                      }}
+                    </li>
+                  }
+                  <li>
+                    <nw-icon name="key-round" size="sm" />{{
+                      'organizations.joinCodes.create.shownOnce' | transloco
+                    }}
+                  </li>
+                </ul>
+                @if (demoCode()) {
+                  <p class="join-codes__demo-chip">
+                    <nw-icon name="flask-conical" size="sm" />{{
+                      'organizations.joinCodes.simulated' | transloco
+                    }}
+                  </p>
+                }
+              </form>
+            }
+          }
+        }
+      }
+    </div>
+  }
+  <div nwDialogActions>
+    @if (current.phase !== 'editing' || tab() === 'create') {
+      @if (confirmingClose()) {
+        <button nw-button variant="secondary" type="button" (click)="closeAnyway()">
+          {{ 'organizations.joinCodes.code.closeAnyway' | transloco }}
+        </button>
+        <button #backToCode nw-button type="button" (click)="requestClose()">
+          {{ 'organizations.joinCodes.code.backToCode' | transloco }}
+        </button>
+      } @else if (result) {
+        <button nw-button type="button" (click)="requestClose()">
+          {{ 'organizations.joinCodes.code.done' | transloco }}
+        </button>
+      } @else {
+        @switch (current.phase) {
+          @case ('verifying') {
+            <button
+              nw-button
+              variant="ghost"
+              type="button"
+              [attr.aria-disabled]="busy() || null"
+              (click)="back()"
+            >
+              {{ 'actions.stepUp.back' | transloco }}
+            </button>
+            <button
+              #mainButton
+              nw-button
+              type="submit"
+              form="create-join-code-verify"
+              [busy]="busy()"
+              [attr.aria-disabled]="busy() || null"
+            >
+              @if (busy()) {
+                <nw-spinner />{{ 'actions.stepUp.verifying' | transloco }}
+              } @else {
+                {{ 'organizations.joinCodes.create.verifyAndCreate' | transloco }}
+              }
+            </button>
+          }
+          @case ('pending') {
+            <button nw-button variant="ghost" type="button" aria-disabled="true">
+              {{ 'common.cancel' | transloco }}
+            </button>
+            <button #mainButton nw-button type="button" busy aria-disabled="true">
+              <nw-spinner />{{ 'organizations.joinCodes.create.creatingShort' | transloco }}
+            </button>
+          }
+          @default {
+            @if (current.phase === 'failed' && current.failure.kind !== 'validation') {
+              <button nw-button variant="ghost" type="button" (click)="cancel()">
+                {{ 'common.close' | transloco }}
+              </button>
+              @if (current.failure.kind === 'outcomeUnknown') {
+                <button #mainButton nw-button type="button" (click)="checkCodes()">
+                  <nw-icon name="refresh-cw" size="sm" />{{
+                    'organizations.joinCodes.create.checkCodes' | transloco
+                  }}
+                </button>
+              } @else if (canRetry()) {
+                <button #mainButton nw-button type="button" (click)="tryAgain()">
+                  <nw-icon name="refresh-cw" size="sm" />{{ 'actions.retry' | transloco }}
+                </button>
+              }
+            } @else {
+              <button nw-button variant="ghost" type="button" (click)="cancel()">
+                {{ 'common.cancel' | transloco }}
+              </button>
+              <button #mainButton nw-button type="submit" form="create-join-code-form">
+                {{
+                  (facade.ownerActs()
+                    ? 'organizations.joinCodes.create.continue'
+                    : 'organizations.joinCodes.create.create'
+                  ) | transloco
+                }}
+              </button>
+            }
+          }
+        }
+      }
+    }
+  </div>
+</nw-dialog>

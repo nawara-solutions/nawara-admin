@@ -1,0 +1,181 @@
+@let current = state();
+<nw-dialog
+  [title]="
+    (current.phase === 'verifying'
+      ? 'actions.stepUp.title'
+      : 'organizations.joinCodes.revoke.title'
+    ) | transloco
+  "
+  [closeLabel]="'common.close' | transloco"
+  [busy]="busy()"
+>
+  @switch (current.phase) {
+    @case ('verifying') {
+      <form
+        id="revoke-join-code-verify"
+        class="revoke-join-code__body"
+        novalidate
+        (submit)="verify($event)"
+      >
+        <p class="revoke-join-code__purpose" id="revoke-join-code-purpose">
+          <span class="revoke-join-code__purpose-label">{{
+            'actions.stepUp.purposeIntro' | transloco
+          }}</span>
+          <strong>{{
+            'organizations.joinCodes.revoke.purpose' | transloco: { name: isolatedOrganization }
+          }}</strong>
+        </p>
+        <nw-form-field
+          [label]="'actions.stepUp.codeLabel' | transloco"
+          [hint]="'actions.stepUp.codeHint' | transloco"
+          [error]="failureKey() ? (failureKey()! | transloco) : undefined"
+        >
+          <input
+            #codeInput
+            nwControl
+            class="revoke-join-code__otp"
+            type="text"
+            name="step-up-code"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            spellcheck="false"
+            dir="ltr"
+            aria-describedby="revoke-join-code-purpose"
+            [value]="stepUpCode()"
+            [readOnly]="busy()"
+            (input)="onStepUpCode($event)"
+          />
+        </nw-form-field>
+        @if (demoCode(); as demo) {
+          <p class="revoke-join-code__demo" role="note">
+            <nw-icon name="flask-conical" size="sm" />
+            <span>
+              <strong>{{ 'actions.stepUp.demoTitle' | transloco }}</strong>
+              {{ 'actions.stepUp.demoNote' | transloco: { code: demo } }}
+            </span>
+          </p>
+        }
+      </form>
+    }
+    @case ('pending') {
+      <div class="revoke-join-code__body">
+        <p class="revoke-join-code__status" role="status">
+          <nw-spinner />{{ 'organizations.joinCodes.revoke.revoking' | transloco }}
+        </p>
+      </div>
+    }
+    @case ('failed') {
+      <div class="revoke-join-code__body">
+        <nw-inline-alert
+          [tone]="
+            current.failure.kind === 'outcomeUnknown' || current.failure.kind === 'refused'
+              ? 'danger'
+              : 'warning'
+          "
+        >
+          {{ failureKey()! | transloco }}
+        </nw-inline-alert>
+      </div>
+    }
+    @default {
+      <div class="revoke-join-code__body">
+        <p id="revoke-join-code-description">
+          {{ 'organizations.joinCodes.revoke.body' | transloco }}
+        </p>
+        <dl class="revoke-join-code__facts">
+          <div>
+            <dt>{{ 'organizations.joinCodes.list.audience' | transloco }}</dt>
+            <dd>
+              <bdi translate="no">{{ code.audience }}</bdi>
+            </dd>
+          </div>
+          <div>
+            <dt>{{ 'organizations.joinCodes.list.created' | transloco }}</dt>
+            <dd>{{ code.createdAt | nwDate: 'date-time' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'organizations.joinCodes.list.expires' | transloco }}</dt>
+            <dd>{{ code.expiresAt | nwDate: 'date-time' }}</dd>
+          </div>
+        </dl>
+        @if (facade.ownerActs()) {
+          <p class="revoke-join-code__next">
+            <nw-icon name="shield-check" size="sm" />{{
+              'organizations.joinCodes.revoke.stepUpNext' | transloco
+            }}
+          </p>
+        }
+      </div>
+    }
+  }
+
+  <div nwDialogActions>
+    @switch (current.phase) {
+      @case ('verifying') {
+        <button
+          nw-button
+          variant="ghost"
+          type="button"
+          [attr.aria-disabled]="busy() || null"
+          (click)="back()"
+        >
+          {{ 'actions.stepUp.back' | transloco }}
+        </button>
+        <button
+          #mainButton
+          nw-button
+          variant="danger"
+          type="submit"
+          form="revoke-join-code-verify"
+          [busy]="busy()"
+          [attr.aria-disabled]="busy() || null"
+        >
+          @if (busy()) {
+            <nw-spinner />{{ 'actions.stepUp.verifying' | transloco }}
+          } @else {
+            {{ 'organizations.joinCodes.revoke.verifyAndRevoke' | transloco }}
+          }
+        </button>
+      }
+      @case ('pending') {
+        <button nw-button variant="ghost" type="button" aria-disabled="true">
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <button #mainButton nw-button variant="danger" type="button" busy aria-disabled="true">
+          <nw-spinner />{{ 'organizations.joinCodes.revoke.revokingShort' | transloco }}
+        </button>
+      }
+      @case ('failed') {
+        <button nw-button variant="ghost" type="button" (click)="close()">
+          {{ 'common.close' | transloco }}
+        </button>
+        @if (current.failure.kind === 'outcomeUnknown' || current.failure.kind === 'refused') {
+          <button #mainButton nw-button type="button" (click)="close()">
+            <nw-icon name="refresh-cw" size="sm" />{{
+              'organizations.joinCodes.revoke.checkStatus' | transloco
+            }}
+          </button>
+        } @else if (current.failure.kind === 'unavailable') {
+          <button #mainButton nw-button type="button" (click)="tryAgain()">
+            <nw-icon name="refresh-cw" size="sm" />{{ 'actions.retry' | transloco }}
+          </button>
+        }
+      }
+      @default {
+        <button
+          #cancelButton
+          nw-button
+          variant="secondary"
+          type="button"
+          data-cancel
+          (click)="close()"
+        >
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <button nw-button variant="danger" type="button" (click)="confirm()">
+          {{ 'organizations.joinCodes.revoke.confirm' | transloco }}
+        </button>
+      }
+    }
+  </div>
+</nw-dialog>

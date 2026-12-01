@@ -959,6 +959,8 @@ export function demoWorldSeed(now: number): DemoWorldTables {
         ? []
         : [subscriptionFact(org(o.n), o.subscriptionEndsInHours, at)],
     ),
+    // Join codes (M3): none seeded, so no code, use or history is invented; the owner or an operator creates them.
+    joinCodes: [],
     adminInvitations: ADMIN_INVITATIONS.map((i) => ({
       id: i.id,
       organizationId: org(i.n),

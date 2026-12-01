@@ -1,3 +1,8 @@
+import {
+  FinancialCaseGateway,
+  UnavailableFinancialCaseGateway,
+} from './data-access/financial-case.gateway';
+import { FinancialCaseFacade, FinancialCasesFacade } from './application/financial-cases.facade';
 import { Routes } from '@angular/router';
 import { capabilityGuard } from '../../core/access/access.guards';
 import { AppEnvironment, adapterProviders } from '../../core/config/app-environment';
@@ -33,6 +38,8 @@ export async function loadBillingRoutes(environment: AppEnvironment): Promise<Ro
   const [billing, assistance] = await Promise.all([
     adapterProviders(environment, 'billing', [
       { provide: BillingGateway, useClass: UnavailableBillingGateway },
+      // Financial cases (M3): Core's reads are development and simulation only, so every other build has none.
+      { provide: FinancialCaseGateway, useClass: UnavailableFinancialCaseGateway },
     ]),
     adapterProviders(environment, 'assistance', UNAVAILABLE_ASSISTANCE_PROVIDERS),
   ]);
@@ -41,6 +48,32 @@ export async function loadBillingRoutes(environment: AppEnvironment): Promise<Ro
       path: '',
       providers: [...billing, BillingFacade],
       loadComponent: () => import('./pages/billing.page').then((m) => m.BillingPage),
+    },
+    {
+      // Financial cases (M3): read only, the owner only (the shell's `company.commercial.view` guard and the facade).
+      path: 'cases',
+      title: 'titles.financialCases',
+      data: {
+        [BREADCRUMB_DATA]: 'shell.breadcrumb.financialCases',
+        [BREADCRUMB_PARENT_DATA]: { key: 'shell.breadcrumb.billing', link: '/billing' },
+      },
+      canActivate: [capabilityGuard('company.commercial.view')],
+      providers: [...billing, FinancialCasesFacade],
+      loadComponent: () => import('./pages/financial-cases.page').then((m) => m.FinancialCasesPage),
+    },
+    {
+      path: 'cases/:kind/:caseId',
+      title: 'titles.financialCase',
+      data: {
+        [BREADCRUMB_DATA]: 'shell.breadcrumb.financialCase',
+        [BREADCRUMB_PARENT_DATA]: [
+          { key: 'shell.breadcrumb.billing', link: '/billing' },
+          { key: 'shell.breadcrumb.financialCases', link: '/billing/cases' },
+        ],
+      },
+      canActivate: [capabilityGuard('company.commercial.view')],
+      providers: [...billing, FinancialCaseFacade],
+      loadComponent: () => import('./pages/financial-case.page').then((m) => m.FinancialCasePage),
     },
     {
       path: 'assistance',

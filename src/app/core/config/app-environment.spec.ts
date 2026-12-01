@@ -51,6 +51,7 @@ const bindings: DemoBindings = {
     platformCommands: [],
     organizationCommands: [],
     adminInvitations: [],
+    joinCodes: [],
     memberships: [],
     operators: [],
     stepUp: [],

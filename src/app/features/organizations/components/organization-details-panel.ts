@@ -351,15 +351,51 @@ const FIELDS = [
                       <dt>
                         {{ 'organizations.detail.financialCases.reconciliation' | transloco }}
                       </dt>
-                      <dd><adm-metric-value [metric]="cases.data.openReconciliationCases" /></dd>
+                      <dd>
+                        @if (data.canViewSubscriptions) {
+                          <a
+                            routerLink="/billing/cases"
+                            [queryParams]="casesQuery('reconciliation')"
+                            [attr.data-cases-link]="'reconciliation'"
+                            (click)="close()"
+                            ><adm-metric-value [metric]="cases.data.openReconciliationCases"
+                          /></a>
+                        } @else {
+                          <adm-metric-value [metric]="cases.data.openReconciliationCases" />
+                        }
+                      </dd>
                     </div>
                     <div>
                       <dt>{{ 'organizations.detail.financialCases.disputes' | transloco }}</dt>
-                      <dd><adm-metric-value [metric]="cases.data.openPaymentDisputes" /></dd>
+                      <dd>
+                        @if (data.canViewSubscriptions) {
+                          <a
+                            routerLink="/billing/cases"
+                            [queryParams]="casesQuery('dispute')"
+                            [attr.data-cases-link]="'dispute'"
+                            (click)="close()"
+                            ><adm-metric-value [metric]="cases.data.openPaymentDisputes"
+                          /></a>
+                        } @else {
+                          <adm-metric-value [metric]="cases.data.openPaymentDisputes" />
+                        }
+                      </dd>
                     </div>
                     <div>
                       <dt>{{ 'organizations.detail.financialCases.refunds' | transloco }}</dt>
-                      <dd><adm-metric-value [metric]="cases.data.openRefundCases" /></dd>
+                      <dd>
+                        @if (data.canViewSubscriptions) {
+                          <a
+                            routerLink="/billing/cases"
+                            [queryParams]="casesQuery('refund')"
+                            [attr.data-cases-link]="'refund'"
+                            (click)="close()"
+                            ><adm-metric-value [metric]="cases.data.openRefundCases"
+                          /></a>
+                        } @else {
+                          <adm-metric-value [metric]="cases.data.openRefundCases" />
+                        }
+                      </dd>
                     </div>
                   </dl>
                   <p class="muted" data-financial-cases-note>
@@ -563,6 +599,11 @@ export class OrganizationDetailsPanel {
   protected readonly cancellationScheduled = cancellationScheduled;
   protected readonly platformPath = platformPath;
   private readonly ref = inject(DialogRef);
+  /** The financial-case directory filtered to this Organization's open cases of one kind (M3). */
+  protected casesQuery(kind: 'reconciliation' | 'dispute' | 'refund') {
+    return { organization: this.data.detail().id, kind, status: 'open' };
+  }
+
   protected close(): void {
     this.ref.close();
   }

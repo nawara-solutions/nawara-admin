@@ -18,7 +18,7 @@ import {
 
 const text = (e: Element | null | undefined) => e?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
-function render(commercial: ViewState<OrganizationCommercial>) {
+function render(commercial: ViewState<OrganizationCommercial>, canViewSubscriptions = true) {
   const data: OrganizationDetailsPanelData = {
     activity: null,
     detail: () => detailOf(),
@@ -27,7 +27,7 @@ function render(commercial: ViewState<OrganizationCommercial>) {
     editAvailable: false,
     edit: () => undefined,
     showCommercial: true,
-    canViewSubscriptions: true,
+    canViewSubscriptions,
     commercial: () => commercial,
     retryCommercial: () => undefined,
   };
@@ -240,5 +240,47 @@ describe('Organization details panel: financial cases (WP-4.2)', () => {
       for (const label of [c.reconciliation, c.disputes, c.refunds])
         expect(label, lang).not.toMatch(/refunded|recovered|settled|remboursé|recouvré|réglé/i);
     }
+  });
+});
+
+describe('Organization details panel: financial case links (M3)', () => {
+  const count = (value: number) => ({ status: 'available', value }) as const;
+  const commercial = (): ViewState<OrganizationCommercial> => ({
+    status: 'success',
+    data: {
+      ...commercialOf(),
+      financialCases: {
+        status: 'available',
+        data: {
+          openReconciliationCases: count(1),
+          openPaymentDisputes: count(2),
+          openRefundCases: count(3),
+        },
+      },
+    },
+  });
+
+  it('links each count to this Organization’s open cases of that kind', () => {
+    const { element } = render(commercial());
+    const links = [...element.querySelectorAll<HTMLAnchorElement>('[data-cases-link]')];
+    expect(links.map((a) => [a.dataset['casesLink'], text(a), a.getAttribute('href')])).toEqual(
+      (
+        [
+          ['reconciliation', '1'],
+          ['dispute', '2'],
+          ['refund', '3'],
+        ] as const
+      ).map(([kind, value]) => [
+        kind,
+        value,
+        `/billing/cases?organization=${detailOf().id}&kind=${kind}&status=open`,
+      ]),
+    );
+  });
+
+  it('shows the counts without links to whoever may not open the Company’s commercial area', () => {
+    const { element } = render(commercial(), false);
+    expect(element.querySelector('[data-cases-link]')).toBeNull();
+    expect(text(element.querySelector('[data-financial-cases]'))).toContain('3');
   });
 });

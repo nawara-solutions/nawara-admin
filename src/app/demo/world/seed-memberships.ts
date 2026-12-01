@@ -37,7 +37,7 @@ const HOUR = 60 * MINUTE;
  * Nawara School's standard join codes (owner policy, 2026-10-23): `student` codes do not require approval (the member
  * is active at once), `teacher` codes do; so School requests are teachers. This is a product default, not a Core rule:
  * the code's `requiresApproval` decides, never the label, and nothing in Admin branches on an audience (a pending
- * `student` from a code that requires approval is valid). Join codes themselves are not part of the demo world.
+ * `student` from a code that requires approval is valid). The codes these memberships came from are not seeded (M3: `joinCodes` starts empty).
  */
 const AUDIENCES = {
   school: { members: ['student', 'teacher'], requests: 'teacher', admin: 'org_admin' },

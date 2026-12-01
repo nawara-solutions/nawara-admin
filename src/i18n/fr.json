@@ -273,7 +273,9 @@
     "assistanceDisputes": "Contestations et exceptions d’assistance",
     "assistanceSettlements": "Règlements tardifs et restitutions d’espèces",
     "assistanceRecovery": "Recouvrement et excédents",
-    "platformSettings": "Paramètres de la plateforme"
+    "platformSettings": "Paramètres de la plateforme",
+    "financialCases": "Dossiers financiers",
+    "financialCase": "Dossier financier"
   },
   "shell": {
     "skipToContent": "Aller au contenu",
@@ -319,7 +321,9 @@
       "assistanceSettlements": "Règlements tardifs et restitutions",
       "assistanceRecovery": "Recouvrement et excédents",
       "changeOrganization": "Organisation actuelle : {{name}}. Changer d’organisation.",
-      "platformSettings": "Paramètres"
+      "platformSettings": "Paramètres",
+      "financialCases": "Dossiers financiers",
+      "financialCase": "Dossier"
     },
     "context": {
       "label": "Périmètre d’administration",
@@ -534,7 +538,9 @@
         "operatorBlocked": "Opérateur bloqué",
         "operatorUnblocked": "Opérateur débloqué",
         "operatorCreated": "Opérateur créé",
-        "platformUpdated": "Plateforme renommée"
+        "platformUpdated": "Plateforme renommée",
+        "joinCodeCreated": "Code d’adhésion créé",
+        "joinCodeRevoked": "Code d’adhésion révoqué"
       },
       "auditLog": "Journal d’audit",
       "companyLevel": "Entreprise"
@@ -681,7 +687,9 @@
       "operatorAssigned": "Opérateur affecté",
       "operatorUnassigned": "Accès d’opérateur retiré",
       "platformCreated": "Plateforme créée",
-      "platformUpdated": "Plateforme renommée"
+      "platformUpdated": "Plateforme renommée",
+      "joinCodeCreated": "Code d’adhésion créé",
+      "joinCodeRevoked": "Code d’adhésion révoqué"
     },
     "states": {
       "checking": "Ouverture de la plateforme",
@@ -1327,13 +1335,128 @@
       "membershipRevoked": "Adhésion révoquée",
       "adminGranted": "Rôle d’administrateur d’organisation accordé",
       "adminRemoved": "Rôle d’administrateur d’organisation retiré",
-      "simulated": "simulé"
+      "simulated": "simulé",
+      "joinCodeCreated": "Code d’adhésion créé",
+      "joinCodeRevoked": "Code d’adhésion révoqué"
     },
     "footnote": "Les adhésions sont comptées par organisation ; une personne peut en avoir dans plusieurs.",
     "eligibility": {
       "notVerified": "Éligibilité non vérifiée",
       "source": "décidée par Nawara Core pour chaque demande",
       "notVerifiedDetail": "Nawara Core décide de chaque demande d’assistance à partir de ses propres données d’adhésion, de restrictions, de facturation, de catalogue et de frais. Admin n’en détient aucune et n’affiche donc aucune éligibilité."
+    },
+    "joinCodes": {
+      "open": "Codes d’adhésion",
+      "title": "Codes d’adhésion",
+      "createTab": "Nouveau code",
+      "manageTab": "Gérer les codes",
+      "simulated": "Démo : le code est simulé ; aucun service Nawara Core n’est appelé.",
+      "empty": "Aucun code d’adhésion pour l’instant.",
+      "loading": "Chargement des codes d’adhésion…",
+      "error": "Les codes d’adhésion n’ont pas pu être chargés.",
+      "notInBuild": "Les codes d’adhésion ne sont pas disponibles dans cette version.",
+      "footnote": "Le texte d’un code n’est affiché qu’une fois, à sa création. Ensuite, seuls ses détails sont affichés.",
+      "uncertainNote": "Un code a peut-être été créé, mais la réponse a été perdue : ce code ne peut plus être affiché. Révoquez-le en cas de doute.",
+      "createdUnseen": "Un code d’adhésion a été créé, mais sa fenêtre était fermée : son code ne peut pas être affiché. Révoquez-le s’il n’est pas utile.",
+      "notCreated": "Aucun code d’adhésion n’a été créé pour « {{name}} ».",
+      "notRevoked": "Le code d’adhésion de « {{name}} » n’a pas été révoqué.",
+      "revoked": "Code d’adhésion révoqué. Il ne fonctionne plus.",
+      "create": {
+        "forOrganization": "Pour l’organisation",
+        "purpose": "Créer un code d’adhésion pour « {{name}} »",
+        "stepUpNext": "Ensuite, vous confirmez avec votre application d’authentification.",
+        "shownOnce": "Le code n’est affiché qu’une fois. Copiez-le avant de fermer.",
+        "continue": "Continuer",
+        "create": "Créer le code",
+        "verifyAndCreate": "Vérifier et créer",
+        "creating": "Création du code d’adhésion…",
+        "creatingShort": "Création…",
+        "checkCodes": "Vérifier les codes"
+      },
+      "form": {
+        "audienceLabel": "Public",
+        "audienceHint": "Le libellé attendu par l’application produit, par ex. member. Commencez par une minuscule ; utilisez a–z, 0–9, _ ou -. {{max}} caractères au maximum. « admin » est réservé.",
+        "audienceRequired": "Saisissez un public.",
+        "audienceReserved": "« admin » est réservé. Utilisez le libellé attendu par l’application produit.",
+        "audienceInvalid": "Commencez par une minuscule, puis a–z, 0–9, _ ou -, {{max}} caractères au maximum.",
+        "approvalLabel": "Approbation requise",
+        "approvalHint": "Les personnes qui adhèrent avec ce code attendent une décision de l’organisation.",
+        "subscriptionLabel": "Indication d’abonnement",
+        "subscriptionHint": "Indique à l’application produit de demander un abonnement. Simple indication : Nawara Core n’impose rien.",
+        "expiryLabel": "Expire après",
+        "expiryHint": "Les codes ne sont jamais permanents.",
+        "maxUsesLabel": "Utilisations maximales",
+        "maxUsesHint": "Facultatif, de 1 à {{max}}. Laissez vide pour aucune limite.",
+        "maxUsesInvalid": "Saisissez un nombre entier de 1 à {{max}}, ou laissez vide."
+      },
+      "expiry": {
+        "week": "7 jours",
+        "month": "30 jours",
+        "quarter": "90 jours",
+        "year": "365 jours"
+      },
+      "code": {
+        "title": "Code d’adhésion créé",
+        "warningTitle": "Copiez ce code maintenant.",
+        "warningBody": "Il n’est affiché qu’une fois et ne peut pas être récupéré. Partagez-le avec les personnes qui doivent adhérer.",
+        "label": "Code d’adhésion",
+        "copy": "Copier le code",
+        "copied": "Copié",
+        "copiedStatus": "Code copié dans le presse-papiers.",
+        "copyFailed": "La copie a échoué. Le code est sélectionné : copiez-le vous-même.",
+        "done": "Terminé",
+        "closeTitle": "Fermer sans copier le code ?",
+        "closeBody": "Le code ne sera plus affiché.",
+        "closeAnyway": "Fermer quand même",
+        "backToCode": "Revenir au code",
+        "lostUncopied": "Le code d’adhésion a été fermé avant d’être copié. Il ne peut plus être affiché ; révoquez-le s’il n’est pas utile."
+      },
+      "list": {
+        "title": "Codes de cette organisation",
+        "organization": "Organisation",
+        "audience": "Public",
+        "approval": "Approbation",
+        "approvalRequired": "Requise",
+        "approvalNotRequired": "Non requise",
+        "subscription": "Indication d’abonnement",
+        "subscriptionHinted": "Transmise à l’application",
+        "subscriptionNotHinted": "Aucune",
+        "uses": "Utilisations",
+        "usedOf": "{{used}} sur {{max}}",
+        "usedUnlimited": "{{used}}, sans limite",
+        "unlimited": "Sans limite",
+        "created": "Créé",
+        "expires": "Expire",
+        "expiredOn": "Expiré",
+        "revokedOn": "Révoqué"
+      },
+      "status": {
+        "active": "Actif",
+        "expired": "Expiré",
+        "exhausted": "Épuisé",
+        "revoked": "Révoqué"
+      },
+      "revoke": {
+        "open": "Révoquer",
+        "openContext": " le code pour {{audience}} créé le {{date}}",
+        "title": "Révoquer ce code d’adhésion ?",
+        "body": "Le code cesse de fonctionner immédiatement et définitivement. Les personnes déjà membres conservent leur adhésion.",
+        "stepUpNext": "Ensuite, vous confirmez avec votre application d’authentification.",
+        "purpose": "Révoquer un code d’adhésion de « {{name}} »",
+        "confirm": "Révoquer le code",
+        "verifyAndRevoke": "Vérifier et révoquer",
+        "revoking": "Révocation du code d’adhésion…",
+        "revokingShort": "Révocation…",
+        "checkStatus": "Vérifier l’état"
+      },
+      "failure": {
+        "createUnknown": "Nous n’avons pas pu confirmer la création du code. Rien n’est renvoyé : vérifiez les codes. S’il a été créé, son code ne peut pas être affiché.",
+        "revokeUnknown": "Nous n’avons pas pu confirmer la révocation du code. Rien n’est renvoyé : vérifiez son état.",
+        "createRefused": "Le code n’a pas pu être créé : cette organisation ne vous est pas accessible.",
+        "revokeRefused": "Ce code ne peut pas être révoqué : il est déjà révoqué ou ne vous est pas accessible.",
+        "rateLimited": "Trop de modifications de codes en peu de temps. Réessayez plus tard.",
+        "validation": "Le service a refusé ces détails. Vérifiez-les et réessayez."
+      }
     }
   },
   "auth": {
@@ -2623,7 +2746,8 @@
     },
     "related": {
       "label": "Pages liées",
-      "assistance": "Dossiers d’assistance des organisations"
+      "assistance": "Dossiers d’assistance des organisations",
+      "financialCases": "Dossiers financiers"
     },
     "provisional": "Vue provisoire : les services Payment et Billing de Nawara Core n’offrent pas encore de lecture au propriétaire. Ces suivis proviennent d’enregistrements de démonstration et ne comportent aucun montant.",
     "summary": "{{total}} suivis de paiement : {{failed}} échoués, {{awaiting}} en attente d’action.",
@@ -3447,7 +3571,9 @@
       "operatorCreated": "Compte d’opérateur créé",
       "operatorBlocked": "Compte d’opérateur bloqué",
       "operatorUnblocked": "Compte d’opérateur débloqué",
-      "platformUpdated": "Plateforme renommée"
+      "platformUpdated": "Plateforme renommée",
+      "joinCodeCreated": "Code d’adhésion créé",
+      "joinCodeRevoked": "Code d’adhésion révoqué"
     },
     "states": {
       "loading": "Chargement de l’activité…",
@@ -3820,6 +3946,113 @@
       "storedStatus": "Statut enregistré par Billing",
       "storedStatusLags": "Pas à jour : l’état ci-dessus vient des dates, pas de ce statut enregistré.",
       "illustrative": "Données de démonstration illustratives. Nawara Core ne propose pas encore de lecture des abonnements pour le propriétaire, et une période active ne montre pas qu’un renouvellement a été payé."
+    }
+  },
+  "financialCases": {
+    "title": "Dossiers financiers",
+    "subtitle": "Dossiers de rapprochement, litiges de paiement et dossiers de remboursement de vos organisations.",
+    "demoExplanation": "dossiers simulés à partir des faits de paiement partagés de la démo, pas des données financières réelles",
+    "readOnly": "Lecture seule. Admin ne propose aucune résolution, aucun remboursement, aucune décision de litige ni autre action financière.",
+    "none": "Aucun",
+    "notInDemo": "Non disponible dans cette démo",
+    "kind": {
+      "reconciliation": "Dossier de rapprochement",
+      "dispute": "Litige de paiement",
+      "refund": "Dossier de remboursement"
+    },
+    "status": {
+      "open": "Ouvert",
+      "resolved": "Résolu",
+      "won": "Gagné",
+      "lost": "Perdu",
+      "cancelled": "Annulé",
+      "completed": "Terminé",
+      "unknown": "Inconnu"
+    },
+    "filter": {
+      "kind": "Type de dossier",
+      "anyKind": "Tous les types",
+      "status": "Statut",
+      "anyStatus": "Tous les statuts",
+      "organization": "Organisation",
+      "anyOrganization": "Toutes les organisations",
+      "platform": "Plateforme",
+      "anyPlatform": "Toutes les plateformes",
+      "search": "Rechercher par dossier, demande de paiement ou organisation"
+    },
+    "list": {
+      "title": "Dossiers",
+      "caption": "Dossiers financiers : dossier, type, statut, organisation, plateforme et demande de paiement",
+      "count": "{{shown}} sur {{total}} dossiers",
+      "empty": "Aucun dossier financier.",
+      "noMatch": "Aucun dossier ne correspond à ces filtres.",
+      "clear": "Effacer les filtres",
+      "case": "Dossier",
+      "kind": "Type",
+      "status": "Statut",
+      "organization": "Organisation",
+      "platform": "Plateforme",
+      "paymentRequest": "Demande de paiement",
+      "footnote": "Chaque type garde ses propres statuts. Un statut est ce qui a été enregistré, jamais un résultat financier."
+    },
+    "detail": {
+      "back": "Tous les dossiers financiers",
+      "identity": "Dossier",
+      "kind": "Type",
+      "recordedStatus": "Statut enregistré",
+      "noSharedRequest": "Aucune demande de paiement partagée correspondante",
+      "dates": "Dates",
+      "amounts": "Montants",
+      "payment": "Faits de paiement",
+      "requestStatus": "Statut de la demande de paiement",
+      "paymentStatus": "Paiement",
+      "attempt": "Tentative {{number}}",
+      "statusNotOutcome": "Ces statuts sont tels qu’enregistrés. Le statut d’une demande est la vue de Billing, pas un résultat financier.",
+      "collection": "Encaissement",
+      "captureVerified": "Un fait de capture vérifié existe (donnée de démo).",
+      "collectionUnknown": "Inconnu : aucun fait de capture vérifié. Cela ne veut pas dire que rien n’a été encaissé.",
+      "provider": "Preuves du prestataire",
+      "observations": "Observations du prestataire",
+      "observationsNote": "Reçues du prestataire et rattachées à une tentative. Non vérifiées.",
+      "verifiedFacts": "Faits vérifiés du prestataire",
+      "verifiedNote": "Faits de transaction du prestataire marqués vérifiés (données de démo).",
+      "noneRecorded": "Aucun enregistré",
+      "caseType": "Type de dossier",
+      "evidence": "Preuve",
+      "resolution": "Résolution",
+      "noResolution": "Aucune enregistrée : le dossier est ouvert.",
+      "noResolutionInAdmin": "Qui peut résoudre un dossier relève de Nawara Core ; Admin ne propose aucune résolution.",
+      "lateSuccess": "Succès tardif",
+      "lateCaptureVerified": "capture vérifiée {{fact}}",
+      "lateCaptureNotVerified": "capture non vérifiée",
+      "lateSuccessNote": "Un succès tardif ne modifie pas la demande de paiement : elle garde son statut enregistré.",
+      "disputedCapture": "Capture contestée",
+      "chargeback": "Rétrofacturation",
+      "chargebackVerified": "Fait de rétrofacturation vérifié",
+      "noChargeback": "Aucun fait de rétrofacturation vérifié",
+      "disputeNote": "L’issue d’un litige, gagné ou perdu, n’établit aucun remboursement, aucun reversement ni aucun recouvrement.",
+      "refundAttempt": "Tentative de remboursement",
+      "verifiedRefunds": "Faits de remboursement vérifiés",
+      "allocation": "Affectation",
+      "allocationNotRepresented": "Non représentée dans cette démo",
+      "refundNote": "Un dossier ou une tentative de remboursement n’est pas de l’argent rendu ; seul un fait de remboursement vérifié le prouve.",
+      "history": "Historique",
+      "historyUnavailable": "Non disponible : cette démo n’enregistre aucun historique de dossier financier."
+    },
+    "reference": {
+      "notInSharedFacts": "Absente des faits de paiement partagés",
+      "viewCases": "Dossiers financiers"
+    },
+    "states": {
+      "loading": "Chargement des dossiers financiers",
+      "errorTitle": "Les dossiers financiers n’ont pas pu être chargés",
+      "errorDescription": "Cela ne veut pas dire qu’il n’y en a aucun. Réessayez dans un instant.",
+      "retry": "Réessayer",
+      "notInBuildTitle": "Non disponible dans cette version",
+      "notInBuildDescription": "Nawara Core ne propose ces lectures qu’en développement et en simulation. Aucun dossier financier réel n’est affiché.",
+      "forbiddenDescription": "Les dossiers financiers relèvent du propriétaire de l’entreprise.",
+      "notFoundTitle": "Dossier introuvable",
+      "notFoundDescription": "Il n’existe peut-être pas, ou n’appartient pas à votre entreprise."
     }
   }
 }

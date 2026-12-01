@@ -19,6 +19,8 @@ const ACTION_KEYS = {
   'organization.updated': 'activity.actions.organizationUpdated',
   'admin_invitation.created': 'activity.actions.adminInvitationCreated',
   'admin_invitation.revoked': 'activity.actions.adminInvitationRevoked',
+  'join_code.created': 'activity.actions.joinCodeCreated',
+  'join_code.revoked': 'activity.actions.joinCodeRevoked',
   'membership.approved': 'activity.actions.membershipApproved',
   'membership.rejected': 'activity.actions.membershipRejected',
   'membership.revoked': 'activity.actions.membershipRevoked',

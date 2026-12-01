@@ -25,6 +25,8 @@ export type DemoDomain =
   | 'platformCommands'
   | 'organizationCommands'
   | 'adminInvitations'
+  /** Organization join codes (M3). */
+  | 'joinCodes'
   | 'memberships'
   | 'operators'
   | 'stepUp'

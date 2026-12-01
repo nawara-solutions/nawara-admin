@@ -11,6 +11,7 @@ import { MEMBERS_SEGMENT } from '../../core/context/scope-context';
 import { MembershipGateway, UnavailableMembershipGateway } from './data-access/membership.gateway';
 import {
   ADMIN_INVITATION_PROVIDERS,
+  JOIN_CODE_PROVIDERS,
   organizationActionProviders,
 } from './organization-actions.providers';
 import {
@@ -68,6 +69,7 @@ export async function loadOrganizationsRoutes(environment: AppEnvironment): Prom
             MembershipRevokeAction,
             OrganizationAdminRoleAction,
             ...ADMIN_INVITATION_PROVIDERS,
+            ...JOIN_CODE_PROVIDERS,
           ],
           loadComponent: () =>
             import('./pages/organization-detail.page').then((m) => m.OrganizationDetailPage),

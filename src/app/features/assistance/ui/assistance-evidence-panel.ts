@@ -1,3 +1,4 @@
+import { PaymentRequestRef } from '../../billing/ui/payment-request-ref';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NwDatePipe } from '../../../shared/format/format.pipes';
@@ -114,7 +115,7 @@ const shortRef = (id: string): string => id.slice(-8);
  */
 @Component({
   selector: 'adm-assistance-evidence-panel',
-  imports: [TranslocoPipe, NwDatePipe, NwIcon, AssistanceSourceTag],
+  imports: [TranslocoPipe, NwDatePipe, NwIcon, AssistanceSourceTag, PaymentRequestRef],
   templateUrl: './assistance-evidence-panel.html',
   styleUrl: './assistance-evidence-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

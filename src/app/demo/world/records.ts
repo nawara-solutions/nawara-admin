@@ -193,6 +193,34 @@ export interface AdminInvitationRecord {
   readonly revokedBy: string | null;
 }
 
+/**
+ * An Organization join code (M3; Auth `organization_join_code`, verified at nawara-core `b1baacc`,
+ * auth-service `onboarding/onboarding.service.ts`): METADATA ONLY. Core keeps an HMAC of the code; the demo keeps
+ * nothing of it. The plaintext lives only in the one create answer and its dialog.
+ */
+export interface JoinCodeRecord {
+  readonly id: string;
+  readonly organizationId: OrganizationId;
+  readonly platformId: PlatformId;
+  /** Opaque, platform-defined registration audience (`^(?!admin$)[a-z][a-z0-9_-]{0,31}$`): user data, never translated. */
+  readonly audience: string;
+  readonly requiresApproval: boolean;
+  /** An onboarding HINT for the product app: Auth stores it and enforces nothing from it (no entitlement). */
+  readonly requiresSubscription: boolean;
+  /** UTC instants, ISO 8601 with `Z`. Codes are never permanent. */
+  readonly expiresAt: string;
+  readonly createdAt: string;
+  /** `null`: unlimited. */
+  readonly maxUses: number | null;
+  /** Registrations made with the code. The demo records none (it implements no redemption), so it stays 0. */
+  readonly usedCount: number;
+  readonly isActive: boolean;
+  /** The creating user's id (Core's `createdBy`). */
+  readonly createdBy: string;
+  readonly revokedAt: string | null;
+  readonly revokedBy: string | null;
+}
+
 // ── Billing and Payment facts (WP-3.2) ──────────────────────────────────────────────────────────────────────────────
 // Mirrored from nawara-core `8d89bed` with Core's own field names, and ONLY the fields Admin's projections need: no amount,
 // currency, due date, fee, balance, provider reference or raw provider payload is kept (none is shown, and none would be
@@ -441,6 +469,9 @@ export interface PlatformActivityRecord {
     | 'organization.updated'
     | 'admin_invitation.created'
     | 'admin_invitation.revoked'
+    /** A join code created or revoked (M3; Core's audit actions `join_code.created` / `join_code.revoked`). */
+    | 'join_code.created'
+    | 'join_code.revoked'
     | 'membership.approved'
     | 'membership.rejected'
     | 'membership.revoked'
@@ -498,6 +529,8 @@ export interface DemoWorldTables {
   readonly assignments: readonly PlatformAssignmentRecord[];
   readonly subscriptions: readonly OrganizationSubscriptionRecord[];
   readonly adminInvitations: readonly AdminInvitationRecord[];
+  /** Organization join codes (M3): metadata only, never a code. None is seeded. */
+  readonly joinCodes: readonly JoinCodeRecord[];
   /** Member identities and their Organization memberships (P5-S1). */
   readonly members: readonly MemberIdentityRecord[];
   readonly memberships: readonly MembershipRecord[];

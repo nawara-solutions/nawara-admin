@@ -122,6 +122,30 @@
             }
           </div>
         }
+        @if (joinCodes.shown()) {
+          <button
+            nw-button
+            variant="secondary"
+            type="button"
+            data-join-codes
+            [attr.aria-disabled]="!joinCodeCreate.available || null"
+            [attr.aria-describedby]="joinCodeCreate.available ? null : 'join-codes-unavailable'"
+            (click)="
+              joinCodeCreate.open({
+                organizationId: detail.id,
+                organizationName: detail.name,
+                platformId: platform.id,
+              })
+            "
+          >
+            <nw-icon name="key-round" size="sm" />{{ 'organizations.joinCodes.open' | transloco }}
+          </button>
+          @if (!joinCodeCreate.available) {
+            <span id="join-codes-unavailable" class="nw-visually-hidden">{{
+              'organizations.joinCodes.notInBuild' | transloco
+            }}</span>
+          }
+        }
       </div>
     </header>
 

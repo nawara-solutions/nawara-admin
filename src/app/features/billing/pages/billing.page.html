@@ -13,13 +13,16 @@
   }
 </header>
 
-@if (showAssistance()) {
-  <nav class="billing__related" [attr.aria-label]="'billing.related.label' | transloco">
+<nav class="billing__related" [attr.aria-label]="'billing.related.label' | transloco">
+  <a nw-link routerLink="/billing/cases" data-financial-cases-link>
+    <nw-icon name="scroll-text" size="sm" />{{ 'billing.related.financialCases' | transloco }}
+  </a>
+  @if (showAssistance()) {
     <a nw-link [routerLink]="assistancePath" data-assistance-link>
       <nw-icon name="clipboard-list" size="sm" />{{ 'billing.related.assistance' | transloco }}
     </a>
-  </nav>
-}
+  }
+</nav>
 
 @switch (view.status) {
   @case ('ready') {

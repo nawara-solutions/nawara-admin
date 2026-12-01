@@ -40,6 +40,8 @@ export type PlatformActivityAction =
   | 'organization.updated'
   | 'admin_invitation.created'
   | 'admin_invitation.revoked'
+  | 'join_code.created'
+  | 'join_code.revoked'
   | 'membership.approved'
   | 'membership.rejected'
   | 'membership.revoked'
