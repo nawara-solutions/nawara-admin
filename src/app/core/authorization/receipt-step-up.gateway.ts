@@ -1,5 +1,6 @@
-import { Observable, throwError } from 'rxjs';
-import { FactorProof } from '../auth/auth.model';
+import { Observable, of, throwError } from 'rxjs';
+import { FactorProof, PasskeyStepUpRequest } from '../auth/auth.model';
+import type { OwnerFactorType } from '../auth/step-up-choice';
 import { adapterUnavailable } from '../errors/app-error';
 import { ReceiptPurpose } from './purpose-registry';
 import { ReceiptStepUpProof } from './step-up-proof';
@@ -15,6 +16,17 @@ export abstract class ReceiptStepUpGateway {
     purpose: P,
     proof: FactorProof,
   ): Observable<ReceiptStepUpProof<P>>;
+
+  /** As `StepUpGateway.enrolledFactors` (M5): what may be offered, never an authorization. */
+  enrolledFactors(): Observable<readonly OwnerFactorType[] | null> {
+    return of(null);
+  }
+
+  /** As `StepUpGateway.passkeyChallenge`, for one receipt purpose (M5). */
+  passkeyChallenge(purpose: ReceiptPurpose): Observable<PasskeyStepUpRequest> {
+    void purpose;
+    return throwError(adapterUnavailable);
+  }
 }
 
 /** Every non-demo build: nothing can be verified (never a simulated proof). */

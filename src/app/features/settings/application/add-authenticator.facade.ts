@@ -3,10 +3,13 @@ import { Observable } from 'rxjs';
 import { can } from '../../../core/access/capability-policy';
 import { AuthSession } from '../../../core/auth/auth-session';
 import { TotpEnrollment } from '../../../core/auth/auth.model';
+import { StepUpCredential } from '../../../core/auth/auth.model';
+import { stepUpChoice } from '../../../core/auth/step-up-choice';
 import { StepUpGateway } from '../../../core/auth/step-up.gateway';
 import { ADAPTER_UNAVAILABLE, AppError, toAppError } from '../../../core/errors/app-error';
 import { NW_CLOCK } from '../../../shared/format/clock';
 import { AccountSecurityGateway } from '../data-access/account-security.gateway';
+import { settingsProof } from './settings-proof';
 import { AccountSecurityFacade } from './account-security.facade';
 
 /**
@@ -16,7 +19,7 @@ import { AccountSecurityFacade } from './account-security.facade';
 export type AddAuthenticatorState =
   /** Nothing started, or everything dropped (the page left). */
   | { readonly phase: 'idle' }
-  /** Reading the factors: S4b proves the step-up with an authenticator code only, so one must be confirmed. */
+  /** Reading the factors: the step-up needs a factor already in use, so one must be confirmed. */
   | { readonly phase: 'checking' }
   /** No confirmed authenticator to confirm it's you with (a passkey-only owner): nothing is begun. */
   | { readonly phase: 'noAuthenticator' }
@@ -118,6 +121,8 @@ interface HeldGrant {
 export class AddAuthenticatorFacade {
   private readonly gateway = inject(AccountSecurityGateway);
   private readonly stepUp = inject(StepUpGateway);
+  /** The methods the owner may confirm this with (M5): factors only. */
+  readonly verification = stepUpChoice(this.stepUp, () => 'owner.factor.enroll');
   private readonly session = inject(AuthSession);
   private readonly security = inject(AccountSecurityFacade);
   private readonly now = inject(NW_CLOCK);
@@ -190,7 +195,7 @@ export class AddAuthenticatorFacade {
   /**
    * Submits the NEW app's code. Its shape is checked; then the confirmation is sent at once with a grant that may be
    * reused, otherwise the owner confirms it's them first.
-   * @returns `false` when the code is not six digits (nothing happens) or no code can be entered now
+   * @returns `false` when the proof may not be sent, e.g. a code that is not six digits (nothing happens) or no code can be entered now
    */
   submitCode(code: string): boolean {
     if (!this.entersCode() || this.held() === null) return false;
@@ -207,15 +212,15 @@ export class AddAuthenticatorFacade {
   }
 
   /** Confirms it's the owner with a code from an authenticator they ALREADY use, then sends the confirmation. */
-  verify(proofCode: string): boolean {
+  verify(credential: StepUpCredential): boolean {
     const state = this.current();
     const owner = this.startedFor;
     if (state.phase !== 'verifying' || state.busy || owner === null) return false;
-    const code = proofCode.replace(/\s/g, '');
-    if (!CODE.test(code)) return false;
+    const proof = settingsProof(credential);
+    if (proof === null) return false;
     const run = this.run;
     this.current.set({ phase: 'verifying', busy: true, problem: null });
-    this.stepUp.obtain('owner.factor.enroll', { method: 'totp', code }).subscribe({
+    this.stepUp.obtain('owner.factor.enroll', proof).subscribe({
       next: (grant) => {
         if (run !== this.run) return;
         this.grant = { token: grant.token, ownerId: owner, expiresAt: Date.parse(grant.expiresAt) };
@@ -270,7 +275,7 @@ export class AddAuthenticatorFacade {
     this.gateway.load().subscribe({
       next: ({ factors }) => {
         if (run !== this.run) return;
-        if (factors.some((f) => f.type === 'totp' && f.confirmed)) this.begin();
+        if (factors.some((f) => f.confirmed)) this.begin();
         else this.current.set({ phase: 'noAuthenticator' });
       },
       error: (thrown: unknown) => this.beginFailed(run, thrown),

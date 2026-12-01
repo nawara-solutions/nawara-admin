@@ -1,0 +1,87 @@
+// The step-up factor choice (M5), in the look of the step-up code entry (F1-S6a). Logical properties only.
+:host {
+  display: grid;
+  gap: var(--nw-space-4);
+  min-inline-size: 0;
+}
+
+.nw-step-up-factor__purpose {
+  display: grid;
+  gap: 2px;
+  padding: var(--nw-space-3) var(--nw-space-4);
+  border: 1px solid var(--nw-border-default);
+  border-radius: var(--nw-radius-md);
+  background-color: var(--nw-surface-sunken);
+
+  strong {
+    font-weight: var(--nw-font-weight-semibold);
+    overflow-wrap: anywhere;
+  }
+}
+
+.nw-step-up-factor__intro {
+  color: var(--nw-text-secondary);
+  font-size: var(--nw-text-size-xs);
+}
+
+.nw-step-up-factor__choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nw-space-2);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    padding-block-end: var(--nw-space-2);
+    font-weight: var(--nw-font-weight-semibold);
+  }
+}
+
+.nw-step-up-factor__option {
+  display: flex;
+  align-items: center;
+  flex: 1 1 9rem;
+  gap: var(--nw-space-2);
+  min-block-size: 2.75rem;
+  padding: var(--nw-space-2) var(--nw-space-3);
+  border: 1px solid var(--nw-border-subtle);
+  border-radius: var(--nw-radius-md);
+  cursor: pointer;
+
+  &:has(input:checked) {
+    border-color: var(--nw-text-brand);
+    background: var(--nw-surface-brand-subtle);
+  }
+
+  input {
+    flex: none;
+    accent-color: var(--nw-color-primary);
+  }
+}
+
+.nw-step-up-factor__only {
+  font-weight: var(--nw-font-weight-semibold);
+}
+
+.nw-step-up-factor__passkey {
+  display: grid;
+  justify-items: start;
+  gap: var(--nw-space-3);
+}
+
+.nw-step-up-factor__key {
+  font-family: var(--nw-font-mono);
+}
+
+.nw-step-up-factor__demo {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nw-space-2);
+  padding: var(--nw-space-3);
+  border-radius: var(--nw-radius-md);
+  background-color: var(--nw-accent-orange-bg);
+  color: var(--nw-accent-orange-fg);
+  font-size: var(--nw-text-size-sm);
+}

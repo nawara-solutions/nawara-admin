@@ -59,19 +59,3 @@
 }
 
 // A machine value: digits spaced for reading, left to right in every locale.
-.remove-factor__code {
-  font-family: var(--nw-font-mono);
-  letter-spacing: 0.2em;
-}
-
-.remove-factor__demo {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--nw-space-2);
-  padding: var(--nw-space-2) var(--nw-space-3);
-  border-radius: var(--nw-radius-md);
-  background-color: var(--nw-accent-orange-bg);
-  color: var(--nw-accent-orange-fg);
-  font-size: 0.8125rem;
-  line-height: 1.5;
-}

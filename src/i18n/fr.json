@@ -17,7 +17,24 @@
       "demoTitle": "Vérification simulée.",
       "demoNote": "Cette démo accepte le code {{code}}. Aucune vérification Nawara Core n’est demandée ni émise.",
       "back": "Retour",
-      "verifying": "Vérification…"
+      "verifying": "Vérification…",
+      "choose": "Comment voulez-vous confirmer ?",
+      "method": {
+        "totp": "Application d’authentification",
+        "webauthn": "Clé d’accès",
+        "secretKey": "Clé secrète"
+      },
+      "passkeyText": "Confirmez avec une clé d’accès de votre compte.",
+      "passkeyAction": "Utiliser une clé d’accès",
+      "passkeyWaiting": "En attente de votre clé d’accès…",
+      "passkeyCancelled": "La demande de clé d’accès a été annulée ou n’a pas abouti. Rien n’a été envoyé. Vous pouvez réessayer.",
+      "passkeyUnavailable": "Une clé d’accès ne peut pas être utilisée ici. Rien n’a été envoyé. Choisissez une autre méthode.",
+      "secretKeyLabel": "Votre clé secrète",
+      "secretKeyHint": "Elle sert une fois, pour cette action uniquement, et n’est pas conservée ici. Si vous n’en avez pas, choisissez une autre méthode.",
+      "secretKeyRequired": "Saisissez votre clé secrète.",
+      "noMethod": "Vous n’avez aucune méthode permettant de confirmer cette action. Rien ne peut être envoyé.",
+      "demoPasskey": "Une fenêtre OK / Annuler du navigateur remplace la demande de clé d’accès : aucune clé d’accès n’est vérifiée et aucune vérification Nawara Core n’est demandée ni délivrée.",
+      "demoSecretKey": "La démo n’a aucune clé secrète prédéfinie : seule une clé créée dans Paramètres › Sécurité depuis le dernier rechargement de la page est acceptée. Aucune vérification Nawara Core n’est demandée ni délivrée."
     },
     "failure": {
       "validation": "Les informations ont été refusées. Vérifiez-les et réessayez. Rien n’a été modifié.",
@@ -275,7 +292,9 @@
     "assistanceRecovery": "Recouvrement et excédents",
     "platformSettings": "Paramètres de la plateforme",
     "financialCases": "Dossiers financiers",
-    "financialCase": "Dossier financier"
+    "financialCase": "Dossier financier",
+    "recovery": "Récupération simulée de l’accès propriétaire",
+    "settingsAddPasskey": "Ajouter une clé d’accès (simulation)"
   },
   "shell": {
     "skipToContent": "Aller au contenu",
@@ -323,7 +342,8 @@
       "changeOrganization": "Organisation actuelle : {{name}}. Changer d’organisation.",
       "platformSettings": "Paramètres",
       "financialCases": "Dossiers financiers",
-      "financialCase": "Dossier"
+      "financialCase": "Dossier",
+      "addPasskey": "Ajouter une clé d’accès (simulation)"
     },
     "context": {
       "label": "Périmètre d’administration",
@@ -1065,7 +1085,6 @@
         "continue": "Continuer",
         "grantPurpose": "Nommer un administrateur de l’organisation dans {{name}}",
         "removePurpose": "Retirer un rôle d’administrateur de l’organisation dans {{name}}",
-        "factorHint": "Le code à 6 chiffres de votre application d’authentification. Une clé d’accès convient aussi ; votre clé secrète n’est pas acceptée pour cette modification.",
         "verifyAndGrant": "Vérifier et nommer administrateur",
         "verifyAndRemove": "Vérifier et retirer le rôle",
         "granting": "Attribution du rôle d’administrateur…",
@@ -1364,7 +1383,7 @@
       "create": {
         "forOrganization": "Pour l’organisation",
         "purpose": "Créer un code d’adhésion pour « {{name}} »",
-        "stepUpNext": "Ensuite, vous confirmez avec votre application d’authentification.",
+        "stepUpNext": "Ensuite, vous confirmez votre identité.",
         "shownOnce": "Le code n’est affiché qu’une fois. Copiez-le avant de fermer.",
         "continue": "Continuer",
         "create": "Créer le code",
@@ -1441,7 +1460,7 @@
         "openContext": " le code pour {{audience}} créé le {{date}}",
         "title": "Révoquer ce code d’adhésion ?",
         "body": "Le code cesse de fonctionner immédiatement et définitivement. Les personnes déjà membres conservent leur adhésion.",
-        "stepUpNext": "Ensuite, vous confirmez avec votre application d’authentification.",
+        "stepUpNext": "Ensuite, vous confirmez votre identité.",
         "purpose": "Révoquer un code d’adhésion de « {{name}} »",
         "confirm": "Révoquer le code",
         "verifyAndRevoke": "Vérifier et révoquer",
@@ -1486,7 +1505,7 @@
       "or": "ou",
       "workingCode": "Se connecter avec un code de travail",
       "recover": "Récupérer l’accès propriétaire",
-      "recoverUnavailable": "La récupération de l’accès propriétaire n’est pas disponible dans ce prototype. Nawara Core la prend en charge ; ses écrans arrivent dans une prochaine étape."
+      "recoverUnavailable": "La récupération de l’accès propriétaire n’est pas disponible dans cette version d’Admin."
     },
     "banner": {
       "failed": "La connexion a échoué. Vérifiez vos informations et réessayez.",
@@ -1497,7 +1516,7 @@
       "returnTo": "Connectez-vous pour continuer. Si votre compte peut ouvrir la page demandée, vous y reviendrez.",
       "shiftEnded": "Votre session de travail a pris fin. Reconnectez-vous avec un nouveau code de travail.",
       "signedOut": "Vous êtes déconnecté.",
-      "recoveryRequired": "Ce compte doit terminer la récupération de l’accès propriétaire avant de continuer. La récupération n’est pas disponible dans ce prototype.",
+      "recoveryRequired": "Ce compte doit terminer la récupération de l’accès propriétaire avant de continuer.",
       "stepNotAvailable": "La deuxième étape de connexion utilisée par ce compte n’est pas disponible dans ce prototype."
     },
     "mfa": {
@@ -1576,7 +1595,8 @@
       "operatorBlocked": "Opérateur bloqué par le propriétaire : la connexion est refusée",
       "newOperators": "Nouveaux opérateurs (confirmation du contact)",
       "confirmationCode": "Code de confirmation",
-      "operatorNew": "Nouvel opérateur, contact non confirmé"
+      "operatorNew": "Nouvel opérateur, contact non confirmé",
+      "passkeyRegistrationPrompt": "Enregistrement SIMULÉ d’une clé d’accès (démo uniquement). Aucune clé d’accès, clé ou identifiant n’est créé. OK simule un enregistrement terminé ; Annuler simule un enregistrement annulé."
     },
     "workingCode": {
       "requestTitle": "Connexion avec un code de travail",
@@ -1662,6 +1682,44 @@
       "noSetupSubtitle": "Aucune configuration n’est en cours sur cette page. Connectez-vous pour la commencer ; elle utilisera une nouvelle clé.",
       "staleEntry": "Si vous avez déjà ajouté Nawara Admin à votre application d’authentification pendant cette configuration, supprimez cette entrée : elle ne fonctionnera pas avec une nouvelle configuration.",
       "announce": "Application d’authentification configurée. Connexion réussie. Vérification de votre accès."
+    },
+    "recovery": {
+      "banner": "Récupération simulée : aucun compte réel n’est récupéré.",
+      "startTitle": "Récupérer l’accès propriétaire",
+      "tokenTitle": "Enregistrez votre jeton de récupération",
+      "completeTitle": "Terminer la récupération",
+      "keyFirst": "Il vous faut une clé secrète. Il n’y en a aucune par défaut : le propriétaire en crée d’abord une dans Paramètres › Sécurité, et cette démo l’oublie quand la page est rechargée.",
+      "cooldown": "Cette démo attend 2 minutes. Nawara Core attend normalement 24 heures.",
+      "noAlerts": "Aucune alerte réelle n’est envoyée.",
+      "keyLabel": "Clé secrète",
+      "keyRequired": "Saisissez votre clé secrète.",
+      "start": "Démarrer la récupération simulée",
+      "starting": "Démarrage…",
+      "haveToken": "J’ai déjà un jeton de récupération",
+      "unchanged": "Rien n’a encore changé : vos facteurs et sessions fonctionnent toujours.",
+      "availableAt": "Vous pourrez la terminer à partir de {{time}}.",
+      "tokenLabel": "Jeton de récupération",
+      "tokenOnce": "Affiché une seule fois. Si vous partez sans l’enregistrer, recommencez.",
+      "tokenRequired": "Saisissez votre jeton de récupération.",
+      "copy": "Copier le jeton",
+      "copied": "Jeton copié.",
+      "copyFailed": "Copie impossible. Le jeton est sélectionné : copiez-le manuellement.",
+      "saved": "J’ai enregistré ce jeton.",
+      "continue": "Continuer",
+      "ends": "Terminer met fin à tous vos facteurs et sessions et consomme votre clé secrète. Votre mot de passe ne change pas.",
+      "notSignedIn": "Cela ne vous connecte pas : vous configurez d’abord une nouvelle application d’authentification.",
+      "finishSetup": "Configurez la nouvelle application dès que vous avez terminé. Si vous partez avant la fin, vous ne pourrez plus ni vous connecter ni relancer une récupération, car votre clé secrète aura été utilisée. Dans cette démo, recharger la page réinitialise tout.",
+      "complete": "Terminer la récupération simulée",
+      "completing": "Finalisation…",
+      "startAgain": "Démarrer une nouvelle récupération",
+      "problems": {
+        "failed": "La récupération a échoué. Vérifiez votre saisie et réessayez.",
+        "notYet": "Le délai d’attente n’est pas terminé. Rien n’a changé. Saisissez à nouveau votre jeton et votre clé secrète plus tard.",
+        "rateLimited": "Trop de tentatives. Patientez avant de réessayer.",
+        "unavailable": "La récupération est momentanément indisponible. Rien n’a changé. Réessayez dans un instant.",
+        "startUnclear": "Nous n’avons pas reçu de réponse. Rien n’est renvoyé. Vos facteurs et sessions sont inchangés. Si vous recommencez, le nouveau jeton remplace tout jeton précédent.",
+        "completeUnclear": "Nous n’avons pas reçu de réponse. La récupération a peut-être abouti. Rien n’est renvoyé. Revenez à la connexion pour vérifier."
+      }
     }
   },
   "settings": {
@@ -1907,11 +1965,13 @@
         "unfinishedNote": "Cette configuration a été commencée mais jamais confirmée. Elle ne peut servir ni à se connecter ni à confirmer une action.",
         "added": "Ajouté",
         "lastUsed": "Dernière utilisation",
-        "noUse": "Aucune utilisation enregistrée"
+        "noUse": "Aucune utilisation enregistrée",
+        "simulatedPasskey": "Clé d’accès simulée",
+        "simulatedPasskeyNumbered": "Clé d’accès simulée {{number}}"
       },
       "add": {
         "action": "Ajouter une application d’authentification",
-        "needsAuthenticator": "Pour en ajouter une ici, vous confirmez votre identité avec une application d’authentification que vous utilisez déjà. Votre compte n’en a aucune de confirmée, et la confirmation par clé d’accès n’est pas encore disponible ici.",
+        "needsAuthenticator": "Pour en ajouter une ici, vous confirmez votre identité avec un facteur que vous utilisez déjà. Votre compte n’en a aucun de confirmé.",
         "addedNotice": "Application d’authentification ajoutée. Vous pouvez l’utiliser pour vous connecter et pour confirmer les actions sensibles. Elle ne rend pas la récupération possible à elle seule : la récupération nécessite votre mot de passe et votre clé secrète.",
         "cancelledNotice": "Configuration annulée. Rien n’a été ajouté. Une configuration inachevée peut rester affichée comme « Configuration non terminée » jusqu’à ce qu’une nouvelle configuration la remplace.",
         "title": "Ajouter une application d’authentification",
@@ -1939,7 +1999,7 @@
         "codeHint": "6 chiffres, tels que la nouvelle application les affiche maintenant.",
         "codeFormat": "Saisissez le code à 6 chiffres de la nouvelle application.",
         "demoNewCode": "Configuration simulée : le code QR contient une clé fictive, donc les codes d’une vraie application ne fonctionneront pas. Saisissez {{code}} comme code de la nouvelle application.",
-        "nextNote": "Ensuite, vous confirmez votre identité avec une application d’authentification que vous utilisez déjà. La nouvelle application ne peut pas servir à cela.",
+        "nextNote": "Ensuite, vous confirmez votre identité avec un facteur que vous utilisez déjà. La nouvelle application ne peut pas servir à cela.",
         "continue": "Continuer",
         "cancel": "Annuler",
         "codeRefused": "Ce code ne correspond pas à la nouvelle application. Saisissez son code actuel.",
@@ -1950,11 +2010,11 @@
         "resume": "Revenir au code",
         "confirmUnavailable": "Le service était indisponible. Votre code n’a pas été vérifié et rien n’a été ajouté. Saisissez le code actuel de la nouvelle application et réessayez.",
         "verifyTitle": "Confirmez votre identité",
-        "verifyIntro": "Utilisez une application d’authentification que vous utilisez déjà, pas celle que vous ajoutez. Cette confirmation sert uniquement à ajouter cette application.",
+        "verifyIntro": "Utilisez un facteur que vous utilisez déjà, pas l’application que vous ajoutez. Cette confirmation ne sert qu’à ajouter cette application.",
         "proofLabel": "Code d’une application d’authentification que vous utilisez déjà",
         "proofHint": "6 chiffres. Il n’est utilisé qu’une fois.",
         "proofFormat": "Saisissez le code à 6 chiffres de l’application d’authentification que vous utilisez déjà.",
-        "proofRefused": "Ce code n’a pas été accepté. Saisissez le code actuel d’une application d’authentification que vous utilisez déjà.",
+        "proofRefused": "Cette confirmation n’a pas été acceptée. Réessayez ou choisissez une autre méthode.",
         "verificationExpired": "Votre confirmation a expiré avant l’ajout de l’application. Rien n’a été ajouté. Confirmez de nouveau votre identité.",
         "verifyUnavailable": "La confirmation est indisponible pour le moment. Rien n’a été ajouté. Réessayez dans un instant.",
         "submit": "Ajouter l’application",
@@ -1968,8 +2028,8 @@
         "checkAgain": "Vérifier de nouveau",
         "backToSecurity": "Retour à Sécurité",
         "messages": {
-          "noAuthenticatorTitle": "Une application d’authentification déjà utilisée est nécessaire",
-          "noAuthenticatorDescription": "Pour ajouter une application d’authentification, vous confirmez votre identité avec une application d’authentification que vous utilisez déjà. Votre compte n’en a aucune de confirmée, et la confirmation par clé d’accès n’est pas encore disponible ici. Rien n’a été commencé.",
+          "noAuthenticatorTitle": "Un facteur que vous utilisez déjà est nécessaire",
+          "noAuthenticatorDescription": "Pour ajouter une application d’authentification, vous confirmez votre identité avec un facteur que vous utilisez déjà. Votre compte n’en a aucun de confirmé. Rien n’a été commencé.",
           "beginRateLimitedTitle": "Trop de tentatives de configuration",
           "beginRateLimitedDescription": "Rien n’a changé sur votre compte. Patientez un moment avant de réessayer.",
           "beginUnavailableTitle": "La configuration est indisponible",
@@ -1989,7 +2049,7 @@
         "cardTitle": "Clé secrète",
         "cardBody": "La récupération demande votre clé secrète en plus de votre mot de passe. Admin ne peut pas vérifier si vous en avez une. Créer une nouvelle clé remplace celle que vous avez peut-être.",
         "action": "Créer une nouvelle clé secrète",
-        "needsAuthenticator": "Pour créer une clé secrète, vous devez confirmer votre identité avec une application d’authentification. La confirmation par clé d’accès n’est pas encore disponible ici.",
+        "needsAuthenticator": "La création d’une clé secrète nécessite un facteur confirmé pour confirmer votre identité.",
         "steps": {
           "label": "Étapes",
           "before": "Avant de commencer",
@@ -2007,7 +2067,7 @@
           "openBody": "Si vous quittez la page ou fermez l’onglet avant de l’enregistrer, la clé est perdue et vous devrez en créer une autre.",
           "recoveryTitle": "Une clé secrète seule ne permet pas de récupérer votre compte.",
           "recoveryBody": "La récupération demande aussi votre mot de passe et suit les règles de récupération de Nawara Core, dont un délai d’attente ; elle met fin à tous vos facteurs et à toutes vos sessions. Créer une clé ne garantit pas que vous pourrez récupérer votre compte.",
-          "verifyWith": "Vous confirmerez votre identité avec une application d’authentification que vous utilisez déjà.",
+          "verifyWith": "Vous confirmerez votre identité avec un facteur que vous utilisez déjà.",
           "acknowledge": "Je comprends que ma clé secrète actuelle, si j’en ai une, cesse de fonctionner dès que la nouvelle clé est créée, et que la nouvelle clé n’est affichée qu’une seule fois.",
           "acknowledgeRequired": "Cochez la case pour indiquer que vous avez compris avant de continuer.",
           "nothingSent": "Rien n’est envoyé avant que vous confirmiez votre identité à l’étape suivante."
@@ -2020,11 +2080,11 @@
         "resume": "Revenir à la confirmation",
         "createAnother": "Créer une autre clé",
         "verifyTitle": "Confirmez votre identité",
-        "verifyIntro": "Saisissez le code à 6 chiffres d’une application d’authentification que vous utilisez déjà. Votre mot de passe et votre clé secrète ne sont pas acceptés pour cette modification.",
+        "verifyIntro": "Confirmez votre identité avec un facteur que vous utilisez déjà. Votre mot de passe et votre clé secrète ne sont pas acceptés pour ce changement.",
         "proofLabel": "Code d’authentification",
         "proofHint": "6 chiffres, d’une application que vous utilisez déjà. La confirmation ne sert qu’une fois, pour cette clé uniquement.",
         "proofFormat": "Saisissez le code à 6 chiffres de votre application d’authentification.",
-        "proofRefused": "Ce code n’a pas fonctionné. Vérifiez votre application et réessayez. Rien n’a été modifié.",
+        "proofRefused": "Cette confirmation n’a pas été acceptée. Réessayez ou choisissez une autre méthode.",
         "verificationExpired": "Votre confirmation a expiré avant la création de la clé. Rien n’a été modifié. Confirmez à nouveau votre identité.",
         "verifyUnavailable": "Nous n’avons pas pu vérifier votre code. Rien n’a été modifié. Réessayez dans un instant.",
         "rateLimited": "Trop de tentatives. Rien n’a été modifié et rien ne sera réessayé à votre place. Patientez quelques minutes, puis réessayez.",
@@ -2074,8 +2134,8 @@
           "leave": "Quitter quand même"
         },
         "messages": {
-          "noAuthenticatorTitle": "Une application d’authentification est nécessaire",
-          "noAuthenticatorDescription": "Pour créer une clé secrète, vous devez confirmer votre identité avec une application d’authentification. La confirmation par clé d’accès n’est pas encore disponible ici. Rien n’a été modifié.",
+          "noAuthenticatorTitle": "Un facteur confirmé est nécessaire",
+          "noAuthenticatorDescription": "La création d’une clé secrète nécessite un facteur confirmé pour confirmer votre identité. Rien n’a été modifié.",
           "loadFailedTitle": "Nous n’avons pas pu vérifier votre compte",
           "loadFailedDescription": "Vos facteurs n’ont pas pu être lus, donc rien n’a été lancé. Rien n’a été modifié.",
           "unknownTitle": "Impossible de savoir si une nouvelle clé a été créée",
@@ -2099,8 +2159,8 @@
         "action": "Supprimer {{factor}}",
         "blocked": {
           "lastFactor": "Votre seul facteur confirmé ne peut pas être supprimé. Ajoutez-en d’abord un autre.",
-          "noAuthenticator": "Pour supprimer un facteur, vous devez confirmer votre identité avec une application d’authentification. La confirmation par clé d’accès n’est pas encore disponible ici.",
-          "lastAuthenticator": "C’est votre dernière application d’authentification. Admin confirme les actions sensibles avec une application d’authentification : ajoutez-en une autre avant de supprimer celle-ci.",
+          "noAuthenticator": "Votre compte n’a aucune application d’authentification. Admin en exige au moins une avant de retirer un facteur : ajoutez-en une d’abord.",
+          "lastAuthenticator": "C’est votre dernière application d’authentification. Admin en conserve au moins une sur votre compte : ajoutez-en une autre avant de retirer celle-ci.",
           "unfinished": "Cette configuration n’a jamais été terminée et ne peut pas être utilisée. Une nouvelle configuration la remplace."
         },
         "title": "Supprimer un facteur",
@@ -2117,7 +2177,7 @@
         "remaining": "Vous garderez {{count}} facteurs confirmés.",
         "lastWarningTitle": "Il ne vous restera qu’un seul facteur confirmé.",
         "lastWarningBody": "Si vous perdez cet appareil, vous ne pourrez plus vous connecter ni confirmer d’actions avant une récupération, qui nécessite votre mot de passe, votre clé secrète et un délai d’attente. Pensez à ajouter un autre facteur d’abord.",
-        "next": "Ensuite, vous confirmerez votre identité avec une application d’authentification. La suppression est enregistrée dans le journal d’audit.",
+        "next": "Ensuite, vous confirmerez votre identité. Le retrait est enregistré dans le journal d’audit.",
         "cancel": "Annuler",
         "continue": "Continuer la suppression",
         "back": "Retour",
@@ -2131,7 +2191,7 @@
         "proofLabel": "Code d’authentification",
         "proofHint": "6 chiffres, d’une application d’authentification de votre compte ; un code de l’application que vous supprimez est aussi accepté. La confirmation ne sert qu’une fois, pour cette suppression uniquement.",
         "proofFormat": "Saisissez le code à 6 chiffres de votre application d’authentification.",
-        "proofRefused": "Ce code n’a pas fonctionné. Rien n’a été supprimé. Vérifiez votre application et réessayez.",
+        "proofRefused": "Cette confirmation n’a pas été acceptée. Réessayez ou choisissez une autre méthode.",
         "verificationExpired": "Votre confirmation a expiré avant la suppression. Rien n’a été modifié. Confirmez à nouveau votre identité.",
         "verifyUnavailable": "Nous n’avons pas pu vérifier votre code. Rien n’a été supprimé. Réessayez dans un instant.",
         "submitTotp": "Supprimer l’application",
@@ -2159,9 +2219,9 @@
         "title": "Changer votre mot de passe",
         "subtitle": "Il sert à vous connecter et, avec votre clé secrète, à la récupération.",
         "cardTitle": "Mot de passe",
-        "cardBody": "Changez le mot de passe de connexion. Vous confirmerez votre identité avec une application d’authentification ; votre mot de passe actuel n’est pas demandé.",
+        "cardBody": "Changez le mot de passe que vous utilisez pour vous connecter. Vous confirmerez votre identité avec un facteur que vous utilisez déjà ; votre mot de passe actuel n’est pas demandé.",
         "action": "Changer votre mot de passe",
-        "needsAuthenticator": "Pour changer votre mot de passe, vous devez confirmer votre identité avec une application d’authentification. La confirmation par clé d’accès n’est pas encore disponible ici.",
+        "needsAuthenticator": "Le changement de mot de passe nécessite un facteur confirmé pour confirmer votre identité.",
         "steps": {
           "label": "Étapes",
           "password": "Nouveau mot de passe",
@@ -2170,7 +2230,7 @@
         "before": {
           "title": "Avant de le changer",
           "forget": "Si vous oubliez le nouveau mot de passe, Admin ne peut pas le réinitialiser pour vous : la récupération nécessite votre mot de passe et votre clé secrète.",
-          "noCurrent": "Votre mot de passe actuel n’est pas demandé : Nawara Core vérifie une application d’authentification à la place.",
+          "noCurrent": "Votre mot de passe actuel n’est pas demandé : Nawara Core vérifie plutôt l’un de vos facteurs.",
           "sessions": "Cette session reste connectée. Vos autres sessions sont fermées la prochaine fois qu’elles contactent Nawara Core ; Admin ne peut pas le vérifier."
         },
         "newTitle": "Nouveau mot de passe",
@@ -2198,11 +2258,11 @@
         "noScore": "Ces repères vérifient seulement les limites de Nawara Core ; ils n’évaluent pas la robustesse du mot de passe. Un gestionnaire de mots de passe peut en générer et en enregistrer un.",
         "rejected": "Nawara Core n’a pas accepté ce mot de passe. Rien n’a été modifié. Vérifiez les limites et réessayez.",
         "verifyTitle": "Confirmez votre identité",
-        "verifyIntro": "Saisissez le code à 6 chiffres d’une application d’authentification que vous utilisez déjà. Votre nouveau mot de passe reste uniquement sur cette page jusqu’à son envoi.",
+        "verifyIntro": "Confirmez votre identité avec un facteur que vous utilisez déjà. Votre nouveau mot de passe reste uniquement sur cette page jusqu’à son envoi.",
         "proofLabel": "Code d’authentification",
         "proofHint": "6 chiffres. La confirmation ne sert qu’une fois, pour ce changement uniquement.",
         "proofFormat": "Saisissez le code à 6 chiffres de votre application d’authentification.",
-        "proofRefused": "Ce code n’a pas fonctionné. Rien n’a été modifié. Vérifiez votre application et réessayez.",
+        "proofRefused": "Cette confirmation n’a pas été acceptée. Réessayez ou choisissez une autre méthode.",
         "verificationExpired": "Votre confirmation a expiré avant le changement. Rien n’a été modifié. Confirmez à nouveau votre identité.",
         "verifyUnavailable": "Nous n’avons pas pu vérifier votre code. Rien n’a été modifié. Réessayez dans un instant.",
         "rateLimited": "Trop de tentatives. Rien n’a été modifié et rien n’est réessayé automatiquement. Patientez quelques minutes, puis réessayez.",
@@ -2215,8 +2275,8 @@
           "unknownTitle": "Impossible de savoir si votre mot de passe a changé",
           "unknownDescription": "Nawara Core n’a pas envoyé de réponse exploitable. Votre ancien ou votre nouveau mot de passe peut être en vigueur, et Admin ne peut pas vérifier lequel. Cette session reste connectée dans les deux cas : cela n’indique donc rien. Rien n’est réessayé automatiquement.",
           "managerNote": "Si votre gestionnaire de mots de passe a enregistré le nouveau, gardez aussi l’ancien jusqu’à votre prochaine connexion. Pour être sûr du mot de passe en vigueur, définissez-le à nouveau : vous en saisirez un nouveau et confirmerez à nouveau votre identité.",
-          "noAuthenticatorTitle": "Une application d’authentification est nécessaire",
-          "noAuthenticatorDescription": "Pour changer votre mot de passe, vous devez confirmer votre identité avec une application d’authentification. La confirmation par clé d’accès n’est pas encore disponible ici. Rien n’a été modifié.",
+          "noAuthenticatorTitle": "Un facteur confirmé est nécessaire",
+          "noAuthenticatorDescription": "Le changement de mot de passe nécessite un facteur confirmé pour confirmer votre identité. Rien n’a été modifié.",
           "loadFailedTitle": "Nous n’avons pas pu vérifier votre compte",
           "loadFailedDescription": "Vos facteurs n’ont pas pu être lus, donc rien n’a été lancé. Rien n’a été modifié.",
           "refusedDescription": "Seul le propriétaire de l’entreprise peut changer son propre mot de passe, dans sa session actuelle. Rien de cette page n’a été conservé.",
@@ -2265,7 +2325,7 @@
         "passkeyUnavailable": "L’ajout d’une clé d’accès n’est pas disponible sur cette page.",
         "credentialsTitle": "Mot de passe et clé secrète",
         "credentialsHint": "Pour vous connecter et retrouver votre compte si vous perdez l’accès.",
-        "passwordBody": "Vous confirmerez votre identité avec une application d’authentification ; votre mot de passe actuel n’est pas demandé.",
+        "passwordBody": "Vous confirmerez votre identité avec un facteur que vous utilisez déjà — votre mot de passe actuel n’est pas demandé.",
         "cannotCheck": "Impossible à vérifier",
         "keyBody": "La récupération exige cette clé avec votre mot de passe. Admin ne peut pas vérifier si vous en avez une.",
         "keyReplaces": "Créer une nouvelle clé remplace toute clé existante.",
@@ -2287,6 +2347,42 @@
         "keepLastFactor": "Conservez votre dernier facteur de connexion",
         "authenticatorNeeded": "Une application d’authentification est nécessaire",
         "keepAuthenticator": "Conservez une application pour les confirmations"
+      },
+      "cancelRecovery": {
+        "body": "Si vous n’avez pas démarré de récupération, annulez-la ici (simulation). Vos facteurs et sessions restent inchangés.",
+        "action": "Annuler la récupération en attente",
+        "done": "Si une récupération était en attente, elle a été annulée.",
+        "refused": "Seul le propriétaire de l’entreprise connecté peut le faire. Reconnectez-vous si votre session a pris fin.",
+        "failed": "Nous n’avons pas pu confirmer le résultat. Rien n’est renvoyé automatiquement ; vous pouvez réessayer sans risque."
+      },
+      "addPasskey": {
+        "title": "Ajouter une clé d’accès (simulation)",
+        "banner": "Simulation : aucune clé d’accès réelle n’est créée.",
+        "introTitle": "Avant de commencer",
+        "noCredential": "Rien n’est enregistré par votre navigateur ni votre appareil.",
+        "demoOnly": "Elle n’existe que dans cette démo, jusqu’au rechargement de la page.",
+        "label": "Elle apparaît sous le nom « Clé d’accès simulée » et se retire comme vos autres facteurs.",
+        "next": "Ensuite, vous confirmez votre identité avec un facteur que vous utilisez déjà.",
+        "continue": "Continuer",
+        "purpose": "Cette confirmation sert uniquement à ajouter la clé d’accès simulée.",
+        "verify": "Confirmer et continuer",
+        "expired": "Votre confirmation n’était plus valable. Rien n’a été ajouté. Confirmez à nouveau votre identité.",
+        "prompting": "Répondez à l’invite simulée de clé d’accès…",
+        "registering": "Ajout de la clé d’accès simulée…",
+        "added": "Clé d’accès simulée ajoutée. Aucune clé d’accès réelle n’a été créée.",
+        "loading": "Lecture de vos facteurs…",
+        "loadFailedTitle": "Impossible de lire vos facteurs",
+        "loadFailedDescription": "Rien n’a été commencé. Réessayez dans un instant.",
+        "unknownTitle": "Nous n’avons pas pu confirmer le résultat",
+        "unknownDescription": "La clé d’accès simulée a peut-être été ajoutée. Rien ne sera renvoyé. Vérifiez vos facteurs sur la page Sécurité.",
+        "checkList": "Vérifier vos facteurs",
+        "refusedDescription": "Cette page est réservée au propriétaire de l’entreprise, dans sa propre session. Rien d’autre ne sera envoyé.",
+        "notices": {
+          "cancelled": "Annulé. Rien n’a été ajouté.",
+          "refused": "Cette tentative n’est plus valable. Rien n’a été ajouté. Recommencez.",
+          "rateLimited": "Trop de tentatives. Rien n’a été ajouté. Patientez avant de réessayer.",
+          "unavailable": "La simulation est indisponible pour le moment. Rien n’a été ajouté. Réessayez dans un instant."
+        }
       }
     },
     "workspaceDescription": "Vos préférences personnelles pour Nawara Admin."
@@ -2452,8 +2548,7 @@
       "onlyPlatformBody": "Ensuite, il pourra se connecter mais n’agira sur aucune plateforme, jusqu’à ce que vous lui accordiez à nouveau un accès.",
       "lastListedTitle": "Aucun autre opérateur n’est listé pour {{name}}.",
       "lastListedBody": "Vous pouvez toujours agir dessus en tant que propriétaire de l’entreprise. C’est un avertissement issu de la liste de démonstration, pas une règle de Nawara Core.",
-      "stepUpNext": "Ensuite : confirmez votre identité avec votre code d’authentification.",
-      "factorHint": "Nawara Core accepte aussi une clé d’accès ou votre clé secrète pour cette modification ; cette version d’Admin demande le code. La vérification ne sert qu’une fois, pour cette modification.",
+      "stepUpNext": "Ensuite : confirmez votre identité.",
       "continue": "Continuer",
       "continueRemove": "Continuer le retrait",
       "grantPurpose": "Accorder l’accès à {{name}} pour",

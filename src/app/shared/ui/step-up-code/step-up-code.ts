@@ -58,6 +58,10 @@ export class NwStepUpCode {
   readonly code = model('');
   /** A localized error about the code (for example a refused verification); marks the field invalid. */
   readonly error = input<string>();
+  /** The id of an element that already says what is wrong (a banner): describes the field and marks it invalid. */
+  readonly errorRef = input<string>();
+  /** The id of the purpose when the caller shows it itself (`nw-step-up-factor`); ignored when `purpose` is set. */
+  readonly describedByRef = input<string>();
   /** The verification expired: shows `labels.expired` unless another error is shown. */
   readonly expired = input(false, { transform: booleanAttribute });
   /** The verification is being checked: the code is read only and the field is marked busy. */

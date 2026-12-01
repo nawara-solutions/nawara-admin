@@ -2,7 +2,12 @@ import { DestroyRef, Injectable, InjectionToken, computed, inject, signal } from
 import { Router } from '@angular/router';
 import { Observable, firstValueFrom, forkJoin, of, timer } from 'rxjs';
 import { AuthGateway } from '../../../core/auth/auth.gateway';
-import { FactorProof, MfaMethod, TotpEnrollment } from '../../../core/auth/auth.model';
+import {
+  FactorProof,
+  MfaMethod,
+  RecoveryStart,
+  TotpEnrollment,
+} from '../../../core/auth/auth.model';
 import { AuthSession } from '../../../core/auth/auth-session';
 import { OperatorIdentifier } from '../../../core/auth/operator-identifier';
 import { SignOut } from '../../../core/auth/sign-out';
@@ -37,10 +42,12 @@ export type BusyAction =
   | 'verifyWorkingCode'
   | 'confirmContact'
   | 'beginEnrollment'
-  | 'confirmEnrollment';
+  | 'confirmEnrollment'
+  | 'startRecovery'
+  | 'completeRecovery';
 /**
- * Banner states of the password step. `recoveryRequired` is Core's established `recovery_required` next state; its
- * screens are not in this prototype, so the flow stops there: no session, no navigation. (`enrollment_required` goes to
+ * Banner states of the password step. `recoveryRequired` is Core's established `recovery_required` next state; the
+ * flow stops there, with no session and no navigation, and the owner may start a recovery (simulated, M5). (`enrollment_required` goes to
  * the enrollment page.) `stepNotAvailable`: `mfa_required` offered no factor this prototype knows.
  */
 export type SignInProblem =
@@ -73,6 +80,33 @@ export type EnrollmentProblem =
   | 'alreadyEnrolled'
   | 'beginRateLimited'
   | 'beginUnavailable';
+
+/**
+ * Problems of the owner recovery (M5). `failed` is Core's ONE answer to anything wrong: never which value, whether the
+ * account, a key or a request exists. `notYet`: the cool-down is not over. `startUnclear` / `completeUnclear`: no clear
+ * answer, so it may have happened; nothing is ever resent.
+ */
+export type RecoveryProblem =
+  'failed' | 'notYet' | 'rateLimited' | 'unavailable' | 'startUnclear' | 'completeUnclear';
+
+export function recoveryProblemOf(
+  error: AppError,
+  step: 'startRecovery' | 'completeRecovery',
+): RecoveryProblem {
+  switch (error.kind) {
+    case 'forbidden':
+      return error.code === 'recovery_not_available' ? 'notYet' : 'failed';
+    case 'rate_limited':
+      return 'rateLimited';
+    case 'unavailable':
+      return 'unavailable';
+    case 'network':
+    case 'unexpected':
+      return step === 'startRecovery' ? 'startUnclear' : 'completeUnclear';
+    default:
+      return 'failed';
+  }
+}
 
 /** What the verify page says about the last request: neither confirms eligibility nor delivery. */
 export type WorkingCodeNotice = 'requested' | 'requestedAgain';
@@ -203,6 +237,8 @@ export class AuthFlowFacade {
   private destroyed = false;
 
   private challengeToken: string | null = null;
+  /** Increments when the recovery page is left. */
+  private recoveryRun = 0;
   private readonly enrollmentToken = signal<string | null>(null);
   private readonly returnUrl = signal<string | null>(null);
 
@@ -236,6 +272,14 @@ export class AuthFlowFacade {
   readonly enrollmentProblem = signal<EnrollmentProblem | null>(null);
   /** Set when enrollment signed the owner in: the access check announces it. */
   readonly enrolled = signal(false);
+
+  /**
+   * Owner recovery (M5). The started request, with its token shown this ONCE (memory only, dropped when the owner says it
+   * is saved or leaves), and when it can be completed. Credentials and keys are never kept.
+   */
+  readonly recoveryProblem = signal<RecoveryProblem | null>(null);
+  readonly recoveryStarted = signal<RecoveryStart | null>(null);
+  readonly recoveryAvailableAt = signal<string | null>(null);
 
   readonly methods = this.offered.asReadonly();
   readonly method = signal<MfaMethod>('totp');
@@ -272,6 +316,10 @@ export class AuthFlowFacade {
         return 'auth.enroll.preparing';
       case 'confirmEnrollment':
         return 'auth.enroll.confirming';
+      case 'startRecovery':
+        return 'auth.recovery.starting';
+      case 'completeRecovery':
+        return 'auth.recovery.completing';
       default:
         return null;
     }
@@ -496,6 +544,74 @@ export class AuthFlowFacade {
     } finally {
       this.currentBusy.set(null);
     }
+  }
+
+  /** Starts a recovery (one request at a time, never resent). Nothing else changes, whatever the answer. */
+  async startRecovery(
+    contact: OperatorIdentifier,
+    password: string,
+    secretKey: string,
+  ): Promise<void> {
+    if (this.currentBusy() !== null) return;
+    const run = this.recoveryRun;
+    this.recoveryProblem.set(null);
+    this.currentBusy.set('startRecovery');
+    try {
+      const started = await firstValueFrom(
+        this.gateway.startRecovery(contact, password, secretKey),
+      );
+      if (this.destroyed || run !== this.recoveryRun) return;
+      this.recoveryAvailableAt.set(started.availableAt);
+      this.recoveryStarted.set(started);
+    } catch (error: unknown) {
+      if (run === this.recoveryRun)
+        this.recoveryProblem.set(recoveryProblemOf(toAppError(error), 'startRecovery'));
+    } finally {
+      this.currentBusy.set(null);
+    }
+  }
+
+  /** The owner saved the token: it is dropped here, and cannot be shown again. */
+  recoveryTokenSaved(): void {
+    this.recoveryStarted.set(null);
+    this.recoveryProblem.set(null);
+  }
+
+  /**
+   * Completes a recovery (one request at a time, never resent). It never signs in: the only thing that can come back is
+   * an enrollment token, for the same authenticator setup as a first sign-in; the session follows a new factor.
+   */
+  async completeRecovery(recoveryToken: string, secretKey: string): Promise<void> {
+    if (this.currentBusy() !== null) return;
+    const run = this.recoveryRun;
+    this.recoveryProblem.set(null);
+    this.currentBusy.set('completeRecovery');
+    let enroll = false;
+    try {
+      const token = await firstValueFrom(this.gateway.completeRecovery(recoveryToken, secretKey));
+      if (this.destroyed || run !== this.recoveryRun) return;
+      this.forgetChallenge();
+      this.forgetEnrollment();
+      this.enrollmentProblem.set(null);
+      this.enrolled.set(false);
+      this.enrollmentToken.set(token);
+      enroll = await this.router.navigateByUrl(ENROLL_PATH);
+      if (!enroll) this.forgetEnrollment();
+    } catch (error: unknown) {
+      if (run === this.recoveryRun)
+        this.recoveryProblem.set(recoveryProblemOf(toAppError(error), 'completeRecovery'));
+    } finally {
+      this.currentBusy.set(null);
+    }
+    if (enroll && !this.destroyed) await this.beginEnrollment();
+  }
+
+  /** Leaving the recovery page: its token goes with it, and an answer still on its way is ignored. */
+  forgetRecovery(): void {
+    this.recoveryRun += 1;
+    this.recoveryStarted.set(null);
+    this.recoveryAvailableAt.set(null);
+    this.recoveryProblem.set(null);
   }
 
   /** Drops the enrollment token and the setup key (leaving the page, going back, success). Problems are kept. */

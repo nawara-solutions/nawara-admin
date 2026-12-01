@@ -118,7 +118,7 @@ export const DEMO_ENROLLMENT_SCENARIO_ACCOUNTS: readonly DemoAccount[] = [
   enrollmentOwner('35', 'enrollment.busy@demo.nawara.invalid', 'beginLimited'),
 ];
 
-/** An owner whose sign-in stops at Core's `recovery_required` (recovery is not in this prototype). */
+/** An owner whose sign-in stops at Core's `recovery_required` (it has no secret key, so it cannot recover either). */
 export const DEMO_RECOVERY_ACCOUNT: DemoAccount = {
   identity: {
     userId: '9e1d7c55-2a4b-4c3d-8e9f-0a1b2c3d4e04',

@@ -1,0 +1,22 @@
+// Simulated owner recovery (M5), on the forms of the working-code pages.
+.recovery__facts {
+  display: grid;
+  gap: var(--nw-space-2);
+  padding-inline-start: var(--nw-space-4);
+  color: var(--nw-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  list-style: disc;
+}
+
+.recovery__token {
+  font-family: var(--nw-font-mono);
+}
+
+.recovery__copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nw-space-2) var(--nw-space-3);
+  font-size: 0.8125rem;
+}

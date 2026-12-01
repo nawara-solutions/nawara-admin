@@ -1,4 +1,4 @@
-import { InjectionToken, Provider } from '@angular/core';
+import { InjectionToken, Provider, Type } from '@angular/core';
 import { Routes } from '@angular/router';
 import { Locale } from '../i18n/locale';
 
@@ -58,6 +58,14 @@ export interface DemoSignInHint {
 export interface DemoBindings {
   readonly signIn: DemoSignInHint;
   readonly providers: Readonly<Record<DemoDomain, readonly Provider[]>>;
+  /**
+   * The pages of the simulated security workflows (M5). Reached only from here, so a production build has neither their
+   * routes nor their code. Absent (some specs): the routes are not registered.
+   */
+  readonly simulatedSecurity?: {
+    readonly recoveryPage: () => Promise<Type<unknown>>;
+    readonly addPasskeyPage: () => Promise<Type<unknown>>;
+  };
 }
 
 /**

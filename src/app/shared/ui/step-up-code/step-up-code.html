@@ -9,7 +9,8 @@
   [label]="labels().label"
   [hint]="labels().hint"
   [error]="shownError()"
-  [describedByRef]="purpose() ? purposeId : undefined"
+  [errorRef]="errorRef()"
+  [describedByRef]="purpose() ? purposeId : describedByRef()"
 >
   <input
     #codeInput
@@ -30,7 +31,7 @@
   />
 </nw-form-field>
 @if (demoNote(); as note) {
-  <p class="nw-step-up-code__demo" role="note">
+  <p class="nw-step-up-code__demo" role="note" data-demo-note>
     <nw-icon name="flask-conical" size="sm" />
     <span>
       <strong>{{ labels().demoTitle }}</strong>

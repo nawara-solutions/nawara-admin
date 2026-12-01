@@ -14,8 +14,8 @@ import { firstValueFrom } from 'rxjs';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthSession } from '../../../core/auth/auth-session';
-import { APP_ENVIRONMENT } from '../../../core/config/app-environment';
 import { NwDatePipe } from '../../../shared/format/format.pipes';
+import { StepUpVerification } from '../../../shared/step-up/step-up-verification';
 import { NwButton } from '../../../shared/ui/button/button';
 import { NwCheckbox } from '../../../shared/ui/checkbox/checkbox';
 import { NwDialogService } from '../../../shared/ui/dialog/dialog.service';
@@ -127,6 +127,7 @@ export const SECRET_KEY_SLOW_MS = 10_000;
 @Component({
   selector: 'adm-secret-key-page',
   imports: [
+    StepUpVerification,
     TranslocoPipe,
     NwButton,
     NwCheckbox,
@@ -156,11 +157,6 @@ export class SecretKeyPage {
 
   /** "I understand": cleared whenever the flow's state changes (a new flow always asks again). */
   protected readonly acknowledged = linkedSignal({ source: this.state, computation: () => false });
-  protected readonly proofCode = linkedSignal({ source: this.state, computation: () => '' });
-  protected readonly proofError = linkedSignal<unknown, string | null>({
-    source: this.state,
-    computation: () => null,
-  });
   protected readonly groupValue = linkedSignal({ source: this.state, computation: () => '' });
   /** "I've saved it": kept while the key is only revealed or hidden again; cleared when the phase changes. */
   protected readonly saved = linkedSignal({ source: this.phase, computation: () => false });
@@ -170,7 +166,6 @@ export class SecretKeyPage {
   });
   protected readonly slow = signal(false);
 
-  protected readonly demoCode = signal<string | null>(null);
   protected readonly verifyProblems = VERIFY_PROBLEMS;
   protected readonly groupCount = SECRET_KEY_GROUPS;
 
@@ -209,14 +204,10 @@ export class SecretKeyPage {
 
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly groupInput = viewChild<ElementRef<HTMLInputElement>>('groupInput');
-  private readonly proofInput = viewChild<ElementRef<HTMLInputElement>>('proofInput');
+  private readonly verification = viewChild(StepUpVerification);
   private leaving: Promise<boolean> | null = null;
 
   constructor() {
-    void inject(APP_ENVIRONMENT)
-      .demo?.load()
-      .then(({ signIn }) => this.demoCode.set(signIn.code));
-
     // Done or cancelled → back on Security, which says what happened; this page leaves no history entry. (Abandoned:
     // the router is already leaving.)
     effect(() => {
@@ -236,8 +227,6 @@ export class SecretKeyPage {
     // The typed fields always show what their signal holds: a value reset together with a fast Enter (no render in
     // between) would otherwise leave a refused code in the field.
     afterRenderEffect(() => {
-      const proof = this.proofInput()?.nativeElement;
-      if (proof && proof.value !== this.proofCode()) proof.value = this.proofCode();
       const group = this.groupInput()?.nativeElement;
       if (group && group.value !== this.groupValue()) group.value = this.groupValue();
     });
@@ -252,7 +241,7 @@ export class SecretKeyPage {
       const refused =
         state.phase === 'verifying' && state.problem === 'proofRefused' && state !== lastState;
       if (mismatch) this.groupInput()?.nativeElement.focus();
-      else if (refused) this.proofInput()?.nativeElement.focus();
+      else if (refused) this.verification()?.focus();
       else if (view !== shown && shown !== null) this.heading()?.nativeElement.focus();
       shown = view;
       lastState = state;
@@ -298,17 +287,8 @@ export class SecretKeyPage {
     this.flow.proceed(this.acknowledged());
   }
 
-  /** Spaces from a pasted code are formatting; the code stays a string (leading zeroes kept). */
-  protected onProofCode(event: Event): void {
-    this.proofCode.set((event.target as HTMLInputElement).value.replace(/\s/g, ''));
-    this.proofError.set(null);
-  }
-
   protected verify(event: Event): void {
-    event.preventDefault();
-    if (this.verifyingBusy()) return;
-    if (!this.flow.verify(this.proofCode()))
-      this.proofError.set('settings.security.secretKey.proofFormat');
+    this.verification()?.submit(event);
   }
 
   protected toggleReveal(): void {

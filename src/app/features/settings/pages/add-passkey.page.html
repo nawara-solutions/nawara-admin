@@ -1,0 +1,139 @@
+@let current = state();
+<header class="add-passkey__header">
+  <h2 class="nw-page-title">{{ 'settings.security.addPasskey.title' | transloco }}</h2>
+  <span class="add-passkey__demo">
+    <nw-icon name="flask-conical" size="sm" />{{ 'shell.demo.badge' | transloco }}
+  </span>
+</header>
+<nw-inline-alert tone="warning" data-simulated>{{
+  'settings.security.addPasskey.banner' | transloco
+}}</nw-inline-alert>
+
+@switch (current.phase) {
+  @case ('intro') {
+    @if (current.notice; as notice) {
+      <nw-inline-alert
+        [tone]="notice === 'cancelled' ? 'info' : 'warning'"
+        [attr.data-notice]="notice"
+        >{{ notices[notice] | transloco }}</nw-inline-alert
+      >
+    }
+    <section class="add-passkey__card" aria-labelledby="add-passkey-intro">
+      <h3 id="add-passkey-intro" class="add-passkey__heading" tabindex="-1" #heading>
+        {{ 'settings.security.addPasskey.introTitle' | transloco }}
+      </h3>
+      <ul class="add-passkey__list" role="list">
+        <li>{{ 'settings.security.addPasskey.noCredential' | transloco }}</li>
+        <li>{{ 'settings.security.addPasskey.demoOnly' | transloco }}</li>
+        <li>{{ 'settings.security.addPasskey.label' | transloco }}</li>
+        @if (flow.needsStepUp()) {
+          <li>{{ 'settings.security.addPasskey.next' | transloco }}</li>
+        }
+      </ul>
+      <div class="add-passkey__actions">
+        <a nw-button variant="ghost" routerLink="/settings/security">{{
+          'common.cancel' | transloco
+        }}</a>
+        <button nw-button type="button" data-continue (click)="flow.proceed()">
+          {{ 'settings.security.addPasskey.continue' | transloco }}
+        </button>
+      </div>
+    </section>
+  }
+  @case ('verifying') {
+    @if (problem(); as reason) {
+      <nw-inline-alert
+        id="add-passkey-proof-banner"
+        [tone]="reason === 'proofRefused' ? 'danger' : 'warning'"
+        [attr.data-banner]="reason"
+        >{{ problems[reason] | transloco }}</nw-inline-alert
+      >
+    }
+    <section class="add-passkey__card" aria-labelledby="add-passkey-verify">
+      <h3 id="add-passkey-verify" class="add-passkey__heading" tabindex="-1" #heading>
+        {{ 'actions.stepUp.title' | transloco }}
+      </h3>
+      <p id="add-passkey-purpose">{{ 'settings.security.addPasskey.purpose' | transloco }}</p>
+      <form class="add-passkey__form" novalidate (submit)="verify($event)">
+        <adm-step-up-verification
+          [choice]="flow.verification"
+          describedByRef="add-passkey-purpose"
+          codeFormatError="settings.security.add.proofFormat"
+          [errorRef]="problem() === 'proofRefused' ? 'add-passkey-proof-banner' : undefined"
+          [busy]="verifyBusy()"
+          (proof)="flow.verify($event)"
+        />
+        <div class="add-passkey__actions">
+          <button
+            nw-button
+            variant="ghost"
+            type="button"
+            [attr.aria-disabled]="verifyBusy() || null"
+            (click)="flow.back()"
+          >
+            {{ 'actions.stepUp.back' | transloco }}
+          </button>
+          <button
+            nw-button
+            type="submit"
+            [busy]="verifyBusy()"
+            [attr.aria-disabled]="verifyBusy() || null"
+          >
+            {{
+              (verifyBusy() ? 'actions.stepUp.verifying' : 'settings.security.addPasskey.verify')
+                | transloco
+            }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+  @case ('prompting') {
+    <p class="add-passkey__status" role="status" data-prompting>
+      <nw-spinner />{{ 'settings.security.addPasskey.prompting' | transloco }}
+    </p>
+  }
+  @case ('registering') {
+    <p class="add-passkey__status" role="status">
+      <nw-spinner />{{ 'settings.security.addPasskey.registering' | transloco }}
+    </p>
+  }
+  @case ('unknown') {
+    <nw-data-state
+      state="error"
+      data-unknown
+      [title]="'settings.security.addPasskey.unknownTitle' | transloco"
+      [description]="'settings.security.addPasskey.unknownDescription' | transloco"
+    >
+      <div nwDataStateActions>
+        <a nw-button variant="secondary" routerLink="/settings/security">{{
+          'settings.security.addPasskey.checkList' | transloco
+        }}</a>
+      </div>
+    </nw-data-state>
+  }
+  @case ('loadFailed') {
+    <nw-data-state
+      state="error"
+      [title]="'settings.security.addPasskey.loadFailedTitle' | transloco"
+      [description]="'settings.security.addPasskey.loadFailedDescription' | transloco"
+    >
+      <div nwDataStateActions>
+        <button nw-button variant="secondary" type="button" (click)="flow.start()">
+          <nw-icon name="refresh-cw" size="sm" />{{ 'actions.retry' | transloco }}
+        </button>
+      </div>
+    </nw-data-state>
+  }
+  @case ('refused') {
+    <nw-data-state
+      state="empty"
+      data-refused
+      [title]="'shell.pages.forbidden.title' | transloco"
+      [description]="'settings.security.addPasskey.refusedDescription' | transloco"
+    />
+  }
+  @case ('loading') {
+    <nw-data-state state="loading" [title]="'settings.security.addPasskey.loading' | transloco" />
+  }
+}

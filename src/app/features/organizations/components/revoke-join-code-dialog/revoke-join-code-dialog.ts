@@ -8,15 +8,13 @@ import {
   computed,
   effect,
   inject,
-  signal,
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { APP_ENVIRONMENT } from '../../../../core/config/app-environment';
 import { NwDatePipe } from '../../../../shared/format/format.pipes';
+import { StepUpVerification } from '../../../../shared/step-up/step-up-verification';
 import { NwButton } from '../../../../shared/ui/button/button';
 import { NwDialog } from '../../../../shared/ui/dialog/dialog';
-import { NwControl, NwFormField } from '../../../../shared/ui/form-field/form-field';
 import { NwIcon } from '../../../../shared/ui/icon/icon';
 import { NwInlineAlert } from '../../../../shared/ui/inline-alert/inline-alert';
 import { NwSpinner } from '../../../../shared/ui/spinner/spinner';
@@ -33,12 +31,11 @@ import { JoinCodesFacade } from '../../application/join-codes.facade';
 @Component({
   selector: 'adm-revoke-join-code-dialog',
   imports: [
+    StepUpVerification,
     TranslocoPipe,
     NwButton,
-    NwControl,
     NwDatePipe,
     NwDialog,
-    NwFormField,
     NwIcon,
     NwInlineAlert,
     NwSpinner,
@@ -57,10 +54,8 @@ export class RevokeJoinCodeDialog {
   protected readonly input = this.action.current()!;
   protected readonly code = this.input.code;
   protected readonly isolatedOrganization = isolated(this.input.target.organizationName);
-  protected readonly stepUpCode = signal('');
-  protected readonly demoCode = signal<string | null>(null);
 
-  private readonly codeInput = viewChild<ElementRef<HTMLInputElement>>('codeInput');
+  private readonly verification = viewChild(StepUpVerification);
   private readonly mainButton = viewChild('mainButton', { read: ElementRef<HTMLButtonElement> });
   private readonly cancelButton = viewChild('cancelButton', {
     read: ElementRef<HTMLButtonElement>,
@@ -82,10 +77,6 @@ export class RevokeJoinCodeDialog {
   });
 
   constructor() {
-    void inject(APP_ENVIRONMENT)
-      .demo?.load()
-      .then((bindings) => this.demoCode.set(bindings.signIn.code));
-
     let previous = '';
     effect(() => {
       const state = this.state();
@@ -104,17 +95,11 @@ export class RevokeJoinCodeDialog {
   }
 
   protected confirm(): void {
-    this.stepUpCode.set('');
     this.action.run.submit(this.input);
   }
 
-  protected onStepUpCode(event: Event): void {
-    this.stepUpCode.set((event.target as HTMLInputElement).value);
-  }
-
   protected verify(event: Event): void {
-    event.preventDefault();
-    this.action.run.verify({ method: 'totp', code: this.stepUpCode() });
+    this.verification()?.submit(event);
   }
 
   protected back(): void {
@@ -122,7 +107,6 @@ export class RevokeJoinCodeDialog {
   }
 
   protected tryAgain(): void {
-    this.stepUpCode.set('');
     this.action.run.retry();
   }
 
@@ -133,7 +117,7 @@ export class RevokeJoinCodeDialog {
 
   private focusFor(phase: string): void {
     if (phase === 'editing') this.cancelButton()?.nativeElement.focus();
-    else if (phase === 'verifying' && !this.busy()) this.codeInput()?.nativeElement.focus();
+    else if (phase === 'verifying' && !this.busy()) this.verification()?.focus();
     else if (phase === 'failed') this.mainButton()?.nativeElement.focus();
   }
 }

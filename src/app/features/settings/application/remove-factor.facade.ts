@@ -1,9 +1,12 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { can } from '../../../core/access/capability-policy';
 import { AuthSession } from '../../../core/auth/auth-session';
+import { StepUpCredential } from '../../../core/auth/auth.model';
+import { stepUpChoice } from '../../../core/auth/step-up-choice';
 import { StepUpGateway } from '../../../core/auth/step-up.gateway';
 import { ADAPTER_UNAVAILABLE, AppError, toAppError } from '../../../core/errors/app-error';
 import { AccountSecurityGateway, SecurityFactor } from '../data-access/account-security.gateway';
+import { settingsProof } from './settings-proof';
 import { AccountSecurityFacade } from './account-security.facade';
 import { RemovalBlock, factorNumbers, removalBlock } from './factor-removal';
 
@@ -67,9 +70,6 @@ const LOCKED: ReadonlySet<RemoveFactorPhase> = new Set<RemoveFactorPhase>([
   'reconciling',
 ]);
 
-/** A TOTP code: six digits, kept as a string (leading zeroes). */
-const CODE = /^\d{6}$/;
-
 /**
  * Removing one of the signed-in owner's own confirmed factors (P9-S4d), as one explicit state machine, provided by the
  * Security page so it lives exactly as long as the page. Not `ActionRun`: its "Try again" resends after an unknown
@@ -90,6 +90,8 @@ const CODE = /^\d{6}$/;
 export class RemoveFactorFacade {
   private readonly gateway = inject(AccountSecurityGateway);
   private readonly stepUp = inject(StepUpGateway);
+  /** The methods the owner may confirm this with (M5): factors only. */
+  readonly verification = stepUpChoice(this.stepUp, () => 'owner.factor.remove');
   private readonly session = inject(AuthSession);
   private readonly security = inject(AccountSecurityFacade);
 
@@ -168,17 +170,17 @@ export class RemoveFactorFacade {
   /**
    * Confirms it's the owner with an authenticator code (any confirmed one, the factor being removed included: Core
    * does not say which proved it), then sends the removal once with that grant.
-   * @returns `false` when the code is not six digits (nothing happens) or nothing can be sent now
+   * @returns `false` when the proof may not be sent, e.g. a code that is not six digits (nothing happens) or nothing can be sent now
    */
-  verify(proofCode: string): boolean {
+  verify(credential: StepUpCredential): boolean {
     const state = this.current();
     if (state.phase !== 'verifying' || state.busy || !this.sessionHolds()) return false;
-    const code = proofCode.replace(/\s/g, '');
-    if (!CODE.test(code)) return false;
+    const proof = settingsProof(credential);
+    if (proof === null) return false;
     const target = state.target;
     const run = this.run;
     this.current.set({ phase: 'verifying', target, busy: true, problem: null });
-    this.stepUp.obtain('owner.factor.remove', { method: 'totp', code }).subscribe({
+    this.stepUp.obtain('owner.factor.remove', proof).subscribe({
       next: (grant) => {
         // Closed, or another session meanwhile: the grant is dropped unused.
         if (run !== this.run || !this.sessionHolds()) return;

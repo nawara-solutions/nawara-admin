@@ -60,12 +60,12 @@ async function render(
     build = 'demo',
     scenario = 'normal',
     langs = { en },
-    passkeyOnly = false,
+    noFactor = false,
   }: {
     build?: 'demo' | 'production';
     scenario?: AccountSecurityDemoScenario;
     langs?: Record<string, Translation>;
-    passkeyOnly?: boolean;
+    noFactor?: boolean;
   } = {},
 ) {
   vi.stubGlobal('matchMedia', () => ({
@@ -115,10 +115,10 @@ async function render(
       null,
     ),
   );
-  if (passkeyOnly)
+  if (noFactor)
     auth.ownerFactors.set(
       owner.userId,
-      (auth.ownerFactors.get(owner.userId) ?? []).filter((f) => f.type === 'webauthn'),
+      (auth.ownerFactors.get(owner.userId) ?? []).map((f) => ({ ...f, confirmed: false })),
     );
   const router = TestBed.inject(Router);
   const navigations: { url: string; extras: unknown }[] = [];
@@ -332,8 +332,8 @@ describe('Change your password page (P9-S4e)', { timeout: 20_000 }, () => {
     expect(await r.auth.passwordMatches(owner.userId, DEMO_PASSWORD)).toBe(true);
   });
 
-  it('a passkey-only owner is told why; an operator is refused; a production build is not available', async () => {
-    const passkeys = await render(owner, { passkeyOnly: true });
+  it('an owner with no confirmed factor is told why; an operator is refused; a production build is not available', async () => {
+    const passkeys = await render(owner, { noFactor: true });
     expect(passkeys.element.querySelector('[data-message]')?.getAttribute('data-message')).toBe(
       'noAuthenticator',
     );
@@ -359,7 +359,7 @@ describe('Change your password page (P9-S4e)', { timeout: 20_000 }, () => {
     await r.submit();
     r.fixture.destroy();
     expect(r.flow.state()).toEqual({ phase: 'idle' });
-    expect(r.flow.verify(DEMO_TOTP_CODE)).toBe(false);
+    expect(r.flow.verify({ method: 'totp', code: DEMO_TOTP_CODE })).toBe(false);
   });
 
   it('never puts the password, the code or the grant in storage, history, the URL, the console, a notice or the demo world', async () => {

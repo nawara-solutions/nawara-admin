@@ -59,12 +59,12 @@ async function render(
     build = 'demo',
     scenario = 'normal',
     langs = { en },
-    passkeyOnly = false,
+    noFactor = false,
   }: {
     build?: 'demo' | 'production';
     scenario?: AccountSecurityDemoScenario;
     langs?: Record<string, Translation>;
-    passkeyOnly?: boolean;
+    noFactor?: boolean;
   } = {},
 ) {
   vi.stubGlobal('matchMedia', () => ({
@@ -112,10 +112,10 @@ async function render(
     identity: { userId: actor.userId, email: actor.email, phone: null, adminTier: actor.kind },
     businessIdentityId: null,
   });
-  if (passkeyOnly)
+  if (noFactor)
     auth.ownerFactors.set(
       owner.userId,
-      (auth.ownerFactors.get(owner.userId) ?? []).filter((f) => f.type === 'webauthn'),
+      (auth.ownerFactors.get(owner.userId) ?? []).map((f) => ({ ...f, confirmed: false })),
     );
   const router = TestBed.inject(Router);
   const navigations: { url: string; extras: unknown }[] = [];
@@ -257,14 +257,14 @@ describe('Add an authenticator app page (P9-S4b)', { timeout: 20_000 }, () => {
     expect(spies.confirm).not.toHaveBeenCalled();
   });
 
-  it('a passkey-only owner is told why, and no setup is begun', async () => {
-    const { element, spies, factors } = await render(owner, { passkeyOnly: true });
+  it('an owner with no confirmed factor is told why, and no setup is begun', async () => {
+    const { element, spies, factors } = await render(owner, { noFactor: true });
     expect(element.querySelector('[data-message]')?.getAttribute('data-message')).toBe(
       'noAuthenticator',
     );
     expect(text(element)).toContain(t.messages.noAuthenticatorDescription);
     expect(spies.begin).not.toHaveBeenCalled();
-    expect(factors().every((f) => f.confirmed)).toBe(true);
+    expect(factors().every((f) => !f.confirmed)).toBe(true);
     expect(element.querySelector('input')).toBeNull();
   });
 

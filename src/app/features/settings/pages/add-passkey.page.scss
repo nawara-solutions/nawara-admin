@@ -1,0 +1,70 @@
+// Settings → Security → Add a passkey (simulated) (M5): the cards of the other Security action pages.
+:host {
+  display: grid;
+  align-content: start;
+  gap: var(--nw-space-4);
+  max-inline-size: 40rem;
+  min-inline-size: 0;
+}
+
+.add-passkey__header,
+.add-passkey__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nw-space-3);
+}
+
+.add-passkey__header {
+  justify-content: space-between;
+}
+
+.add-passkey__actions {
+  justify-content: flex-end;
+}
+
+.add-passkey__demo,
+.add-passkey__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nw-space-2);
+  font-size: var(--nw-text-size-sm);
+}
+
+.add-passkey__demo {
+  padding: var(--nw-space-2) var(--nw-space-3);
+  border-radius: var(--nw-radius-md);
+  background-color: var(--nw-accent-orange-bg);
+  color: var(--nw-accent-orange-fg);
+}
+
+.add-passkey__card,
+.add-passkey__form,
+.add-passkey__list {
+  display: grid;
+  gap: var(--nw-space-3);
+  min-inline-size: 0;
+}
+
+.add-passkey__card {
+  padding: var(--nw-space-4);
+  border: 1px solid var(--nw-border-subtle);
+  border-radius: 1.125rem;
+  background-color: var(--nw-surface-raised);
+  box-shadow: var(--nw-shadow-card);
+  font-size: var(--nw-text-size-sm);
+}
+
+.add-passkey__list {
+  padding-inline-start: var(--nw-space-4);
+  list-style: disc;
+}
+
+.add-passkey__heading {
+  font-size: var(--nw-text-size-md);
+
+  &:focus-visible {
+    outline: 2px solid var(--nw-focus-ring);
+    outline-offset: 2px;
+  }
+}

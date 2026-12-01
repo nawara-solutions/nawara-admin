@@ -8,14 +8,12 @@ import {
   computed,
   effect,
   inject,
-  signal,
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { APP_ENVIRONMENT } from '../../../../core/config/app-environment';
+import { StepUpVerification } from '../../../../shared/step-up/step-up-verification';
 import { NwButton } from '../../../../shared/ui/button/button';
 import { NwDialog } from '../../../../shared/ui/dialog/dialog';
-import { NwControl, NwFormField } from '../../../../shared/ui/form-field/form-field';
 import { NwIcon } from '../../../../shared/ui/icon/icon';
 import { NwInlineAlert } from '../../../../shared/ui/inline-alert/inline-alert';
 import { NwSpinner } from '../../../../shared/ui/spinner/spinner';
@@ -45,11 +43,10 @@ const STATUS_KEYS = {
 @Component({
   selector: 'adm-organization-admin-role-dialog',
   imports: [
+    StepUpVerification,
     TranslocoPipe,
     NwButton,
-    NwControl,
     NwDialog,
-    NwFormField,
     NwIcon,
     NwInlineAlert,
     NwSpinner,
@@ -73,10 +70,8 @@ export class OrganizationAdminRoleDialog {
   protected readonly reconciliation = this.action.reconciliation;
   /** Removing the only admin the loaded Active list shows: a warning, never a block (Core has no such rule). */
   protected readonly lastAdmin = !this.grant && (this.action.members.adminCount() ?? 0) <= 1;
-  protected readonly code = signal('');
-  protected readonly demoCode = signal<string | null>(null);
 
-  private readonly codeInput = viewChild<ElementRef<HTMLInputElement>>('codeInput');
+  private readonly verification = viewChild(StepUpVerification);
   private readonly mainButton = viewChild('mainButton', { read: ElementRef<HTMLButtonElement> });
 
   protected readonly failure = computed(() => {
@@ -117,10 +112,6 @@ export class OrganizationAdminRoleDialog {
   });
 
   constructor() {
-    void inject(APP_ENVIRONMENT)
-      .demo?.load()
-      .then((bindings) => this.demoCode.set(bindings.signIn.code));
-
     let previous = '';
     effect(() => {
       const state = this.state();
@@ -138,17 +129,12 @@ export class OrganizationAdminRoleDialog {
     });
   }
 
-  protected onCode(event: Event): void {
-    this.code.set((event.target as HTMLInputElement).value);
-  }
-
   protected confirm(): void {
     this.action.run.submit(this.input);
   }
 
   protected verify(event: Event): void {
-    event.preventDefault();
-    this.action.run.verify({ method: 'totp', code: this.code() });
+    this.verification()?.submit(event);
   }
 
   protected back(): void {
@@ -156,7 +142,6 @@ export class OrganizationAdminRoleDialog {
   }
 
   protected tryAgain(): void {
-    this.code.set('');
     this.action.run.retry();
   }
 
@@ -170,7 +155,7 @@ export class OrganizationAdminRoleDialog {
   }
 
   private focusFor(phase: string): void {
-    if (phase === 'verifying' && !this.busy()) this.codeInput()?.nativeElement.focus();
+    if (phase === 'verifying' && !this.busy()) this.verification()?.focus();
     else if (phase === 'failed') this.mainButton()?.nativeElement.focus();
   }
 }

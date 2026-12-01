@@ -9,6 +9,7 @@ import {
   LoginOutcome,
   PasskeyAssertion,
   PasskeyRequest,
+  RecoveryStart,
   TotpEnrollment,
 } from '../../../core/auth/auth.model';
 import { AuthSession } from '../../../core/auth/auth-session';
@@ -152,6 +153,28 @@ class FakeGateway extends AuthGateway {
   confirmOperatorContact(identifier: OperatorIdentifier, code: string): Observable<void> {
     this.confirmations.push({ identifier, code });
     return this.confirmAnswer;
+  }
+  startAnswer: Observable<RecoveryStart> = of({
+    recoveryToken: 'recovery-token',
+    availableAt: '2026-10-30T12:02:00.000Z',
+  });
+  completeAnswer: Observable<string> = of('recovery-enrollment');
+  readonly recoveryCalls: unknown[][] = [];
+  startRecovery(
+    contact: OperatorIdentifier,
+    password: string,
+    secretKey: string,
+  ): Observable<RecoveryStart> {
+    this.recoveryCalls.push(['start', contact, password, secretKey]);
+    return this.startAnswer;
+  }
+  completeRecovery(token: string, secretKey: string): Observable<string> {
+    this.recoveryCalls.push(['complete', token, secretKey]);
+    return this.completeAnswer;
+  }
+  cancelRecovery(): Observable<void> {
+    this.recoveryCalls.push(['cancel']);
+    return of(undefined);
   }
   me(): Observable<Identity> {
     this.accessChecks++;

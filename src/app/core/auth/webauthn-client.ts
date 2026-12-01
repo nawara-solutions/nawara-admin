@@ -1,5 +1,5 @@
 import { DOCUMENT, Injectable, inject } from '@angular/core';
-import { PasskeyAssertion, PasskeyRequest } from './auth.model';
+import { PasskeyAssertion, PasskeyRequest, SimulatedPasskeyRegistration } from './auth.model';
 
 /** Why a passkey prompt produced no assertion. The browser does not say which, so the UI treats both alike. */
 export class PasskeyPromptError extends Error {
@@ -14,6 +14,15 @@ export class PasskeyPromptError extends Error {
  */
 export abstract class WebAuthnClient {
   abstract get(request: PasskeyRequest): Promise<PasskeyAssertion>;
+
+  /**
+   * Registering a passkey exists ONLY as an explicit simulation (M5), in the demo's client. Every other client, the
+   * browser's included, refuses: real registration stays blocked until its own approved implementation, and
+   * `navigator.credentials.create` is called nowhere.
+   */
+  simulateRegistration(): Promise<SimulatedPasskeyRegistration> {
+    return Promise.reject(new PasskeyPromptError('failed'));
+  }
 }
 
 /**

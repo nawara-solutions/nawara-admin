@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { Observable } from 'rxjs';
-import { FactorProof } from '../auth/auth.model';
+import { StepUpCredential } from '../auth/auth.model';
 import { StepUpGrant } from '../auth/step-up.gateway';
 import { toAppError } from '../errors/app-error';
 import { ActionFailure, ActionStage, actionFailureOf, retryOf } from './action-failure';
@@ -31,7 +31,7 @@ export interface ActionRunOptions<I, R> {
   /** The current actor and scope, or `null` when the action may not run (UX; Core authorizes every request). */
   readonly context: () => ActionContext | null;
   /** Obtains the step-up of the action's purpose; `null` for an action that requires none. */
-  readonly stepUp: ((proof: FactorProof) => Observable<StepUpGrant>) | null;
+  readonly stepUp: ((proof: StepUpCredential) => Observable<StepUpGrant>) | null;
   readonly execute: (
     input: I,
     request: { readonly idempotencyKey: string; readonly stepUpToken: string | null },
@@ -116,7 +116,7 @@ export class ActionRun<I, R> {
   }
 
   /** Checks the verification, then sends the command with the grant (only while verifying). */
-  verify(proof: FactorProof): void {
+  verify(proof: StepUpCredential): void {
     const state = this.current();
     const stepUp = this.options.stepUp;
     if (state.phase !== 'verifying' || state.busy || stepUp === null) return;

@@ -138,7 +138,7 @@ function setUp(actor: Actor = owner) {
     if (flow.state().phase === 'closed') opened();
     expect(flow.state().phase).toBe('confirming');
     flow.proceed();
-    expect(flow.verify(PROOF)).toBe(true);
+    expect(flow.verify({ method: 'totp', code: PROOF })).toBe(true);
     reply(stepUp.calls.at(-1)?.answer, grant());
     expect(flow.state().phase).toBe('removing');
     return security.removals.at(-1);
@@ -181,7 +181,7 @@ describe('RemoveFactorFacade (P9-S4d)', () => {
       opened(target, factors);
       expect(flow.state()).toEqual({ phase: 'blocked', reason });
       flow.proceed();
-      expect(flow.verify(PROOF)).toBe(false);
+      expect(flow.verify({ method: 'totp', code: PROOF })).toBe(false);
       expect(stepUp.calls).toHaveLength(0);
     }
   });
@@ -210,8 +210,8 @@ describe('RemoveFactorFacade (P9-S4d)', () => {
     const { flow, stepUp, security, opened } = setUp();
     opened();
     flow.proceed();
-    expect(flow.verify('12 34')).toBe(false);
-    expect(flow.verify(' 123 456 ')).toBe(true);
+    expect(flow.verify({ method: 'totp', code: '12 34' })).toBe(false);
+    expect(flow.verify({ method: 'totp', code: ' 123 456 ' })).toBe(true);
     expect(stepUp.calls.map((c) => [c.purpose, c.proof])).toEqual([
       ['owner.factor.remove', { method: 'totp', code: '123456' }],
     ]);
@@ -223,12 +223,12 @@ describe('RemoveFactorFacade (P9-S4d)', () => {
     const { flow, stepUp, security, opened } = setUp();
     opened();
     flow.proceed();
-    expect(flow.verify(PROOF)).toBe(true);
-    expect(flow.verify(PROOF)).toBe(false);
+    expect(flow.verify({ method: 'totp', code: PROOF })).toBe(true);
+    expect(flow.verify({ method: 'totp', code: PROOF })).toBe(false);
     reply(stepUp.calls[0]?.answer, { token: 'g', expiresAt: '2026-10-25T09:35:00Z' });
     expect(flow.locked()).toBe(true);
     expect(flow.close()).toBe(false);
-    expect(flow.verify(PROOF)).toBe(false);
+    expect(flow.verify({ method: 'totp', code: PROOF })).toBe(false);
     flow.back();
     expect(flow.state().phase).toBe('removing');
     expect(stepUp.calls).toHaveLength(1);
@@ -262,7 +262,7 @@ describe('RemoveFactorFacade (P9-S4d)', () => {
     const { flow, stepUp, security, removing } = setUp();
     refuse(removing()?.answer, { kind: 'forbidden', code: 'step_up_required', status: 403 });
     expect(flow.state()).toMatchObject({ phase: 'verifying', busy: false, problem: 'expired' });
-    expect(flow.verify(PROOF)).toBe(true);
+    expect(flow.verify({ method: 'totp', code: PROOF })).toBe(true);
     reply(stepUp.calls[1]?.answer, { token: 'fresh', expiresAt: '2026-10-25T09:40:00Z' });
     expect(security.removals.map((r) => r.token)).toEqual(['grant-1', 'fresh']);
   });
@@ -271,10 +271,10 @@ describe('RemoveFactorFacade (P9-S4d)', () => {
     const { flow, stepUp, security, opened, removing } = setUp();
     opened();
     flow.proceed();
-    flow.verify(PROOF);
+    flow.verify({ method: 'totp', code: PROOF });
     refuse(stepUp.calls[0]?.answer, { kind: 'unauthenticated', status: 401 });
     expect(flow.state()).toMatchObject({ phase: 'verifying', problem: 'proofRefused' });
-    flow.verify(PROOF);
+    flow.verify({ method: 'totp', code: PROOF });
     refuse(stepUp.calls[1]?.answer, { kind: 'rate_limited', status: 429 });
     expect(flow.state()).toMatchObject({ phase: 'rateLimited' });
     flow.resume();
@@ -352,7 +352,7 @@ describe('RemoveFactorFacade (P9-S4d)', () => {
       const { flow, stepUp, security, opened } = setUp();
       opened();
       flow.proceed();
-      flow.verify(PROOF);
+      flow.verify({ method: 'totp', code: PROOF });
       expect(flow.close()).toBe(true);
       expect(flow.state()).toEqual({ phase: 'closed' });
       reply(stepUp.calls[0]?.answer, { token: 'late', expiresAt: '2026-10-25T09:35:00Z' });

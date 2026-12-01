@@ -4,7 +4,8 @@ import { Observable, defer, throwError } from 'rxjs';
 import { ActionFailure, failureKey } from '../../../core/actions/action-failure';
 import { ActionRun, ActionRunOptions } from '../../../core/actions/action-run';
 import { AuthSession } from '../../../core/auth/auth-session';
-import { FactorProof } from '../../../core/auth/auth.model';
+import { StepUpCredential } from '../../../core/auth/auth.model';
+import { stepUpChoice } from '../../../core/auth/step-up-choice';
 import { StepUpGateway, StepUpGrant, StepUpPurpose } from '../../../core/auth/step-up.gateway';
 import { ScopeContext } from '../../../core/context/scope-context';
 import { OrganizationId, PlatformId } from '../../../core/context/scope.model';
@@ -71,7 +72,7 @@ abstract class JoinCodeAction {
   /** The owner's step-up for `purpose`; `null` (none asked) for an operator. Read by the run when it is submitted. */
   protected stepUpFor(
     purpose: StepUpPurpose,
-  ): ((proof: FactorProof) => Observable<StepUpGrant>) | null {
+  ): ((proof: StepUpCredential) => Observable<StepUpGrant>) | null {
     return this.session.actor()?.kind === 'owner'
       ? (proof) => this.stepUpGateway.obtain(purpose, proof)
       : null;
@@ -120,6 +121,8 @@ export interface CreateJoinCodeInput {
 export class CreateJoinCodeAction extends JoinCodeAction {
   private target: JoinCodeTarget | null = null;
 
+  /** The methods the owner may verify this with (M5); it authorizes nothing. */
+  readonly verification = stepUpChoice(this.stepUpGateway, () => 'join_code.create');
   readonly run = new ActionRun<CreateJoinCodeInput, CreatedJoinCode>(
     this.withStepUp('join_code.create', {
       context: () => this.contextOf(this.target),
@@ -191,6 +194,8 @@ export interface RevokeJoinCodeInput {
 export class RevokeJoinCodeAction extends JoinCodeAction {
   private input: RevokeJoinCodeInput | null = null;
 
+  /** The methods the owner may verify this with (M5); it authorizes nothing. */
+  readonly verification = stepUpChoice(this.stepUpGateway, () => 'join_code.revoke');
   readonly run = new ActionRun<RevokeJoinCodeInput, void>(
     this.withStepUp('join_code.revoke', {
       context: () => this.contextOf(this.input?.target ?? null),

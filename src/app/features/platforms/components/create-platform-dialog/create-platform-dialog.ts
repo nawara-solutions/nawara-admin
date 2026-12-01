@@ -20,7 +20,7 @@ import { NwControl, NwFormField } from '../../../../shared/ui/form-field/form-fi
 import { NwIcon } from '../../../../shared/ui/icon/icon';
 import { NwInlineAlert } from '../../../../shared/ui/inline-alert/inline-alert';
 import { NwSpinner } from '../../../../shared/ui/spinner/spinner';
-import { NwStepUpCode } from '../../../../shared/ui/step-up-code/step-up-code';
+import { StepUpVerification } from '../../../../shared/step-up/step-up-verification';
 import type { CreatePlatformAction } from '../../application/create-platform.action';
 import {
   PLATFORM_NAME_MAX,
@@ -51,7 +51,7 @@ const NAME_PROBLEM_KEYS = {
     NwIcon,
     NwInlineAlert,
     NwSpinner,
-    NwStepUpCode,
+    StepUpVerification,
   ],
   templateUrl: './create-platform-dialog.html',
   styleUrl: './create-platform-dialog.scss',
@@ -65,14 +65,13 @@ export class CreatePlatformDialog {
   protected readonly state = this.action.run.state;
   protected readonly maxLength = PLATFORM_NAME_MAX;
   protected readonly name = signal('');
-  protected readonly code = signal('');
   /** The client-side check, shown once the person tried to submit. */
   private readonly submitted = signal(false);
   /** The demo verification code (demo builds only, from the demo bindings; never in a production bundle). */
   protected readonly demoCode = signal<string | null>(null);
 
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
-  private readonly stepUp = viewChild(NwStepUpCode);
+  private readonly stepUp = viewChild(StepUpVerification);
   private readonly mainButton = viewChild<ElementRef<HTMLButtonElement>>('mainButton');
 
   protected readonly isolatedName = computed(() => isolated(this.name().trim()));
@@ -145,13 +144,11 @@ export class CreatePlatformDialog {
     }
     const companyId = this.action.companyId();
     if (companyId === null) return;
-    this.code.set('');
     this.action.run.submit({ companyId, name: this.name().trim() });
   }
 
   protected verify(event: Event): void {
-    event.preventDefault();
-    this.action.run.verify({ method: 'totp', code: this.code() });
+    this.stepUp()?.submit(event);
   }
 
   protected back(): void {
@@ -159,7 +156,6 @@ export class CreatePlatformDialog {
   }
 
   protected tryAgain(): void {
-    this.code.set('');
     this.action.run.retry();
   }
 

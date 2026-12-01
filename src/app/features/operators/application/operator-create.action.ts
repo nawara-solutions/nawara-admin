@@ -6,6 +6,7 @@ import { ActionFailure, failureKey } from '../../../core/actions/action-failure'
 import { ActionContext, ActionRun } from '../../../core/actions/action-run';
 import { can } from '../../../core/access/capability-policy';
 import { AuthSession } from '../../../core/auth/auth-session';
+import { stepUpChoice } from '../../../core/auth/step-up-choice';
 import { StepUpGateway } from '../../../core/auth/step-up.gateway';
 import { ScopeContext } from '../../../core/context/scope-context';
 import { NwToastService } from '../../../shared/ui/toast/toast.service';
@@ -52,7 +53,7 @@ export type CreateReconciliation =
 /**
  * "Create operator…" on the operator directory (P6-S4), for the Company owner only (Core's `POST /auth/admin/operators`
  * is `@Actors('owner')`; an operator gets `403`, so they are never offered it). One `ActionRun` with the owner's
- * step-up for `operator.create` (authenticator code only in this slice). Route-scoped with the directory.
+ * step-up for `operator.create` (any method Core permits for it, M5). Route-scoped with the directory.
  *
  * - Exactly one contact, normalized by the dialog; one creation at a time (input is ignored while it is sent).
  * - On success the directory and every view that follows `ScopeContext.revision` reload, a toast confirms without the
@@ -83,6 +84,8 @@ export class OperatorCreateAction {
   /** Whether the owner may be offered the action at all (UX: Core decides every request). */
   readonly offered = computed(() => this.available && can(this.session.actor(), 'operator.create'));
 
+  /** The methods the owner may verify this with (M5); it authorizes nothing. */
+  readonly verification = stepUpChoice(this.stepUp, () => 'operator.create');
   readonly run = new ActionRun<OperatorContact, CreatedOperator>({
     context: () => this.context(),
     stepUp: (proof) => this.stepUp.obtain('operator.create', proof),

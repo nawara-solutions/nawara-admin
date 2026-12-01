@@ -39,6 +39,11 @@
       'settings.security.add.cancelledNotice' | transloco
     }}</nw-inline-alert>
   }
+  @case ('passkeyAdded') {
+    <nw-inline-alert tone="info" data-notice="passkeyAdded">{{
+      'settings.security.addPasskey.added' | transloco
+    }}</nw-inline-alert>
+  }
   @case ('keySaved') {
     <nw-inline-alert tone="success" data-notice="keySaved">{{
       'settings.security.secretKey.notices.saved' | transloco
@@ -227,7 +232,7 @@
           </ul>
           @if (canAdd()) {
             <div class="account-security__add" data-add>
-              @if (view.hasAuthenticator) {
+              @if (view.canConfirm) {
                 <a nw-button routerLink="/settings/security/add-authenticator">
                   <nw-icon name="plus" size="sm" />{{ 'settings.security.add.action' | transloco }}
                 </a>
@@ -248,9 +253,22 @@
                   {{ 'settings.security.add.needsAuthenticator' | transloco }}
                 </p>
               }
-              <p class="account-security__muted" data-unavailable>
-                {{ 'settings.security.overview.passkeyUnavailable' | transloco }}
-              </p>
+              @if (isDemo()) {
+                <a
+                  nw-button
+                  variant="secondary"
+                  routerLink="/settings/security/add-passkey"
+                  data-add-passkey
+                >
+                  <nw-icon name="fingerprint" size="sm" />{{
+                    'settings.security.addPasskey.title' | transloco
+                  }}
+                </a>
+              } @else {
+                <p class="account-security__muted" data-unavailable>
+                  {{ 'settings.security.overview.passkeyUnavailable' | transloco }}
+                </p>
+              }
             </div>
           }
         </section>
@@ -275,7 +293,7 @@
                   <p>{{ 'settings.security.overview.passwordBody' | transloco }}</p>
                 </div>
                 <div class="account-security__credential-action" data-password-action>
-                  @if (view.hasAuthenticator) {
+                  @if (view.canConfirm) {
                     <a nw-button variant="outline" routerLink="/settings/security/password">{{
                       'settings.security.password.action' | transloco
                     }}</a>
@@ -291,7 +309,7 @@
                     </button>
                   }
                 </div>
-                @if (!view.hasAuthenticator) {
+                @if (!view.canConfirm) {
                   <p
                     id="security-password-unavailable"
                     class="account-security__credential-note"
@@ -317,7 +335,7 @@
                   <p>{{ 'settings.security.overview.keyBody' | transloco }}</p>
                 </div>
                 <div class="account-security__credential-action" data-secret-key-action>
-                  @if (view.hasAuthenticator) {
+                  @if (view.canConfirm) {
                     <a nw-button variant="outline" routerLink="/settings/security/secret-key">{{
                       'settings.security.secretKey.action' | transloco
                     }}</a>
@@ -336,7 +354,7 @@
                 <p class="account-security__credential-note">
                   {{ 'settings.security.overview.keyReplaces' | transloco }}
                 </p>
-                @if (!view.hasAuthenticator) {
+                @if (!view.canConfirm) {
                   <p
                     id="security-secret-key-unavailable"
                     class="account-security__credential-note"

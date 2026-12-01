@@ -4,6 +4,7 @@ import { ActionRun } from '../../../core/actions/action-run';
 import { failureKey } from '../../../core/actions/action-failure';
 import { can } from '../../../core/access/capability-policy';
 import { AuthSession } from '../../../core/auth/auth-session';
+import { stepUpChoice } from '../../../core/auth/step-up-choice';
 import { StepUpGateway } from '../../../core/auth/step-up.gateway';
 import { ScopeContext } from '../../../core/context/scope-context';
 import { CompanyId } from '../../../core/context/scope.model';
@@ -38,6 +39,8 @@ export class CreatePlatformAction {
   readonly visible = computed(() => can(this.session.actor(), 'platform.create'));
   /** Whether this build can send it; otherwise it is shown disabled, with its reason. */
   readonly available = this.gateway.available;
+  /** The methods the owner may verify this with (M5); it authorizes nothing. */
+  readonly verification = stepUpChoice(this.stepUp, () => 'platform.create');
   readonly run = new ActionRun<CreatePlatformRequest, CreatedPlatform>({
     context: () => {
       const actor = this.session.actor();

@@ -104,24 +104,6 @@
   font-size: var(--nw-text-size-xs);
 }
 
-.platform-access__otp {
-  font-family: var(--nw-font-mono);
-  font-size: var(--nw-text-size-xl);
-  letter-spacing: 0.3em;
-  text-align: center;
-}
-
-.platform-access__demo {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--nw-space-2);
-  padding: var(--nw-space-3);
-  border-radius: var(--nw-radius-md);
-  background-color: var(--nw-accent-orange-bg);
-  color: var(--nw-accent-orange-fg);
-  font-size: var(--nw-text-size-sm);
-}
-
 .platform-access__note {
   display: flex;
   align-items: flex-start;

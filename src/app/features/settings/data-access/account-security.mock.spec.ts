@@ -132,7 +132,11 @@ describe('Account security mock (P9-S4a)', () => {
     expect(factors.find((f) => f.type === 'webauthn')?.lastUsedAt).toBeNull();
     const stepUp = TestBed.runInInjectionContext(() => new MockStepUpGateway());
     await firstValueFrom(
-      stepUp.obtain('platform.create', { method: 'passkey', assertion: { credential: null } }),
+      stepUp.obtain('platform.create', {
+        method: 'passkey',
+        assertion: { credential: null },
+        challengeId: (await firstValueFrom(stepUp.passkeyChallenge('platform.create'))).challengeId,
+      }),
     );
     ({ factors } = await firstValueFrom(gateway.load()));
     expect(factors.find((f) => f.type === 'webauthn')?.lastUsedAt).toBe(

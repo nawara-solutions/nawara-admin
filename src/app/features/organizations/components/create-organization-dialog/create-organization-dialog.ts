@@ -14,6 +14,7 @@ import {
 import { TranslocoPipe } from '@jsverse/transloco';
 import { failureKey, retryOf } from '../../../../core/actions/action-failure';
 import { APP_ENVIRONMENT } from '../../../../core/config/app-environment';
+import { StepUpVerification } from '../../../../shared/step-up/step-up-verification';
 import { NwButton } from '../../../../shared/ui/button/button';
 import { NwDialog } from '../../../../shared/ui/dialog/dialog';
 import { NwControl, NwFormField } from '../../../../shared/ui/form-field/form-field';
@@ -74,6 +75,7 @@ const EMPTY: OrganizationDraft = { name: '', taxCode: '', address: '', phone: ''
 @Component({
   selector: 'adm-create-organization-dialog',
   imports: [
+    StepUpVerification,
     TranslocoPipe,
     NwButton,
     NwControl,
@@ -102,7 +104,6 @@ export class CreateOrganizationDialog {
   protected readonly platform = this.action.platform();
 
   protected readonly draft = signal<OrganizationDraft>(EMPTY);
-  protected readonly code = signal('');
   protected readonly moreDetails = signal(false);
   /** The client-side checks, shown once the person tried to submit. */
   private readonly submitted = signal(false);
@@ -110,7 +111,7 @@ export class CreateOrganizationDialog {
   protected readonly demoCode = signal<string | null>(null);
 
   private readonly form = viewChild<ElementRef<HTMLFormElement>>('form');
-  private readonly codeInput = viewChild<ElementRef<HTMLInputElement>>('codeInput');
+  private readonly verification = viewChild(StepUpVerification);
   private readonly mainButton = viewChild<ElementRef<HTMLButtonElement>>('mainButton');
 
   protected readonly isolatedName = computed(() => isolated(this.draft().name.trim()));
@@ -182,10 +183,6 @@ export class CreateOrganizationDialog {
     this.draft.update((draft) => ({ ...draft, [field]: value }));
   }
 
-  protected onCode(event: Event): void {
-    this.code.set((event.target as HTMLInputElement).value);
-  }
-
   protected toggleMoreDetails(): void {
     this.moreDetails.update((open) => !open);
   }
@@ -201,13 +198,11 @@ export class CreateOrganizationDialog {
       return;
     }
     if (this.platform === null) return;
-    this.code.set('');
     this.action.run.submit(requestFrom(this.platform.id, this.draft()));
   }
 
   protected verify(event: Event): void {
-    event.preventDefault();
-    this.action.run.verify({ method: 'totp', code: this.code() });
+    this.verification()?.submit(event);
   }
 
   protected back(): void {
@@ -215,7 +210,6 @@ export class CreateOrganizationDialog {
   }
 
   protected tryAgain(): void {
-    this.code.set('');
     this.action.run.retry();
   }
 
@@ -234,7 +228,7 @@ export class CreateOrganizationDialog {
 
   private focusFor(phase: string): void {
     if (phase === 'editing') this.fieldInput('name')?.focus();
-    else if (phase === 'verifying' && !this.busy()) this.codeInput()?.nativeElement.focus();
+    else if (phase === 'verifying' && !this.busy()) this.verification()?.focus();
     else if (phase === 'failed') this.mainButton()?.nativeElement.focus();
   }
 }

@@ -9,7 +9,8 @@ import {
   DemoAccount,
   DemoOperator,
 } from './auth.fixtures';
-import { Identity } from './auth.model';
+import { StepUpFactor, allowsFactor, isCorePurpose } from '../authorization/purpose-registry';
+import { Identity, MfaMethod } from './auth.model';
 
 /** Core's `MAX_CODE_ATTEMPTS`: five wrong guesses kill a working code or a confirmation code (`operator-code.service.ts`). */
 export const CODE_ATTEMPTS = 5;
@@ -32,6 +33,8 @@ export interface DemoFactorRecord {
   confirmed: boolean;
   readonly createdAt: string | null;
   lastUsedAt: string | null;
+  /** Added by the simulated passkey demonstration (M5): a label only, with no credential behind it. */
+  readonly simulated?: true;
 }
 
 /** The fixture owners' confirmed factors, as their sign-in already implies: one per second-factor method they offer. */
@@ -70,7 +73,8 @@ export interface DemoSignedIn {
   readonly businessIdentityId: AdminIdentityId | null;
   /**
    * Which simulated session this is (`openSession`, P9-S4e), so that a password change can end the owner's OTHER
-   * sessions. Absent for a session set directly (specs, older paths): such a session is never revoked.
+   * sessions. Absent for a session restored after a reload or set directly: a password change does not end such a
+   * session, but a completed recovery does (M5).
    */
   readonly sessionId?: string;
 }
@@ -85,6 +89,34 @@ interface DemoStepUp {
   readonly userId: string;
   readonly expiresAt: number;
   readonly method: DemoStepUpMethod;
+}
+
+/** A simulated step-up passkey challenge (M5): for one owner, session and purpose; used once; it expires. */
+interface DemoPasskeyChallenge {
+  readonly kind: 'stepUp' | 'registration';
+  readonly purpose: string;
+  readonly userId: string;
+  readonly sessionId: string | undefined;
+  readonly expiresAt: number;
+}
+
+/**
+ * Core's recovery rules (auth-service `recovery.service.ts`, `app-config.ts`, nawara-core `b1baacc`), except the cool-down:
+ * the DEMO's is two minutes (owner decision D7); Core's default is 24 hours. A request stays usable for 7 days after the
+ * cool-down; the enrollment token it ends with lives 30 minutes. Attempts per hour: 10 per address, 5 per identifier.
+ */
+export const DEMO_RECOVERY = {
+  cooldownMs: 2 * 60_000,
+  requestTtlMs: 7 * 24 * 60 * 60_000,
+  enrollmentTtlMs: 30 * 60_000,
+  limits: { address: 10, identifier: 5, windowMs: 60 * 60_000 },
+} as const;
+
+/** An owner's pending simulated recovery: the token's DIGEST only, never the token. */
+interface DemoRecoveryRequest {
+  readonly tokenDigest: string;
+  readonly availableAt: number;
+  readonly expiresAt: number;
 }
 
 /** Every demo operator: the confirmed ones (working-code sign-in) and the new ones (contact confirmation first). */
@@ -245,6 +277,180 @@ export class DemoAuthState {
       if (pending.account.identity.userId === userId) this.enrollments.delete(token);
   }
 
+  /**
+   * The methods that can complete this owner's sign-in (Core's `factors.methods`): their CONFIRMED factors, and nothing a
+   * fixture once listed, so a removed or revoked factor can never sign in (M5).
+   */
+  signInMethods(userId: string): readonly MfaMethod[] {
+    const confirmed = (this.ownerFactors.get(userId) ?? []).filter((f) => f.confirmed);
+    return [
+      ...new Set(confirmed.map((f): MfaMethod => (f.type === 'webauthn' ? 'passkey' : 'totp'))),
+    ];
+  }
+
+  /** Whether this owner may use the factor: `true` too for an account whose factors the demo does not hold (specs). */
+  hasConfirmedFactor(userId: string, type: DemoFactorRecord['type']): boolean {
+    const factors = this.ownerFactors.get(userId);
+    return factors === undefined || factors.some((f) => f.confirmed && f.type === type);
+  }
+
+  /** Adds the labelled, simulated passkey (M5): metadata only, confirmed at once as Core's registration is. */
+  addSimulatedPasskey(userId: string, at: string): void {
+    this.ownerFactors.set(userId, [
+      ...(this.ownerFactors.get(userId) ?? []),
+      {
+        id: crypto.randomUUID(),
+        type: 'webauthn',
+        confirmed: true,
+        createdAt: at,
+        lastUsedAt: null,
+        simulated: true,
+      },
+    ]);
+  }
+
+  private readonly passkeyChallenges = new Map<string, DemoPasskeyChallenge>();
+
+  /** Issues a single-use passkey challenge, bound to the owner, this session and `purpose` (M5). */
+  issuePasskeyChallenge(
+    kind: DemoPasskeyChallenge['kind'],
+    purpose: string,
+    session: DemoSignedIn,
+    expiresAt: number,
+  ): string {
+    const id = crypto.randomUUID();
+    const { sessionId } = session;
+    this.passkeyChallenges.set(id, {
+      kind,
+      purpose,
+      userId: session.identity.userId,
+      sessionId,
+      expiresAt,
+    });
+    return id;
+  }
+
+  /** Whether this challenge would be accepted now for exactly this owner, session and purpose; consumes nothing. */
+  checkPasskeyChallenge(
+    id: string | undefined,
+    kind: DemoPasskeyChallenge['kind'],
+    purpose: string,
+    session: DemoSignedIn,
+    now: number,
+  ): boolean {
+    const challenge = id === undefined ? undefined : this.passkeyChallenges.get(id);
+    return (
+      challenge !== undefined &&
+      challenge.kind === kind &&
+      challenge.purpose === purpose &&
+      challenge.userId === session.identity.userId &&
+      challenge.sessionId === session.sessionId &&
+      challenge.expiresAt > now
+    );
+  }
+
+  /** As Core: a challenge of this owner, session and purpose is spent before anything else is verified. */
+  consumePasskeyChallenge(
+    id: string | undefined,
+    kind: DemoPasskeyChallenge['kind'],
+    purpose: string,
+    session: DemoSignedIn,
+    now: number,
+  ): boolean {
+    const accepted = this.checkPasskeyChallenge(id, kind, purpose, session, now);
+    if (accepted && id !== undefined) this.passkeyChallenges.delete(id);
+    return accepted;
+  }
+
+  // ── Simulated owner recovery (M5) ─────────────────────────────────────────────────────────────────────────────────
+
+  /** Each owner's one pending request (by user id). */
+  private readonly recoveries = new Map<string, DemoRecoveryRequest>();
+  /** Owners whose factors a recovery revoked: without a new factor, sign-in says `recovery_required` (Core). */
+  private readonly recoveredOwners = new Set<string>();
+  /** Owners whose sessions WITHOUT an id a recovery ended (one restored after a reload, for instance). */
+  private readonly endedUnregistered = new Set<string>();
+  private readonly recoveryAttempts = new Map<string, number[]>();
+
+  /** Counts one recovery attempt. @returns `false` over Core's limit: refused with `429`, whoever it names. */
+  takeRecoveryAttempt(bucket: 'address' | 'identifier', key: string, now: number): boolean {
+    const id = `${bucket}:${key}`;
+    const recent = (this.recoveryAttempts.get(id) ?? []).filter(
+      (at) => at > now - DEMO_RECOVERY.limits.windowMs,
+    );
+    const allowed = recent.length < DEMO_RECOVERY.limits[bucket];
+    this.recoveryAttempts.set(id, allowed ? [...recent, now] : recent);
+    return allowed;
+  }
+
+  /** Like Core's `start`: replaces any pending request; no factor, session or key changes. */
+  startRecovery(userId: string, tokenDigest: string, now: number): DemoRecoveryRequest {
+    const availableAt = now + DEMO_RECOVERY.cooldownMs;
+    const request = {
+      tokenDigest,
+      availableAt,
+      expiresAt: availableAt + DEMO_RECOVERY.requestTtlMs,
+    };
+    this.recoveries.set(userId, request);
+    return request;
+  }
+
+  /** The live request a token's digest names, or `null` (unknown, used, cancelled, replaced or expired alike). */
+  pendingRecovery(
+    tokenDigest: string,
+    now: number,
+  ): { readonly userId: string; readonly availableAt: number } | null {
+    for (const [userId, request] of this.recoveries)
+      if (request.tokenDigest === tokenDigest && request.expiresAt > now)
+        return { userId, availableAt: request.availableAt };
+    return null;
+  }
+
+  /** Cancels the owner's pending request, if any: nothing else changes, and nothing says whether one existed. */
+  cancelRecovery(userId: string): void {
+    this.recoveries.delete(userId);
+  }
+
+  /**
+   * Like Core's `complete` transaction, all at once or not at all: every condition is checked again here (the request,
+   * the cool-down and the key), then the request is used up, every factor revoked, every session ended, the key spent,
+   * and every challenge, enrollment token and step-up of the owner dropped. It opens NO session.
+   * @returns whether it was done
+   */
+  completeRecovery(tokenDigest: string, keyDigest: string, now: number): boolean {
+    const pending = this.pendingRecovery(tokenDigest, now);
+    if (
+      pending === null ||
+      now < pending.availableAt ||
+      !this.secretKeyMatches(pending.userId, keyDigest)
+    )
+      return false;
+    const { userId } = pending;
+    this.recoveries.delete(userId);
+    this.recoveredOwners.add(userId);
+    this.ownerFactors.set(userId, []);
+    this.enrolledOwners.delete(userId);
+    this.secretKeyVerifiers.delete(userId);
+    for (const [sessionId, owner] of this.sessions)
+      if (owner === userId) this.sessions.delete(sessionId);
+    this.endedUnregistered.add(userId);
+    if (this.signedIn()?.identity.userId === userId) this.setSession(null);
+    for (const [token, challenge] of this.challenges)
+      if (challenge.account.identity.userId === userId) this.challenges.delete(token);
+    for (const [token, pendingEnrollment] of this.enrollments)
+      if (pendingEnrollment.account.identity.userId === userId) this.enrollments.delete(token);
+    for (const [id, challenge] of this.passkeyChallenges)
+      if (challenge.userId === userId) this.passkeyChallenges.delete(id);
+    for (const [token, grant] of this.stepUps)
+      if (grant.userId === userId) this.stepUps.delete(token);
+    return true;
+  }
+
+  /** Core's `everConfirmed` with no factor left: only a recovery can follow, never a first enrollment. */
+  needsRecovery(userId: string): boolean {
+    return this.recoveredOwners.has(userId) && this.signInMethods(userId).length === 0;
+  }
+
   /** A confirmed factor of this type proved a sign-in or a step-up (Core updates `lastUsedAt` the same way). */
   recordFactorUse(userId: string, type: DemoFactorRecord['type'], at: string): void {
     const factor = this.ownerFactors.get(userId)?.find((f) => f.type === type && f.confirmed);
@@ -307,10 +513,12 @@ export class DemoAuthState {
 
   /**
    * Whether this session was ended by Core (a password change ends every OTHER session of the owner, at its next
-   * request). A session without an id was never registered and is not revoked.
+   * request). A session without an id was never registered: only a completed recovery ends it (M5).
    */
   sessionRevoked(session: DemoSignedIn): boolean {
-    return session.sessionId !== undefined && !this.sessions.has(session.sessionId);
+    return session.sessionId === undefined
+      ? this.endedUnregistered.has(session.identity.userId)
+      : !this.sessions.has(session.sessionId);
   }
 
   /**
@@ -342,7 +550,7 @@ export class DemoAuthState {
 
   /**
    * Issues a single-use grant for `purpose` to `userId`, valid until `expiresAt`, recording the factor that proved it
-   * (Core's `owner_step_up.method`: a purpose accepts only its allowed factors, `DEMO_STEP_UP_METHODS`).
+   * (Core's `owner_step_up.method`: a purpose accepts only its allowed factors, `PURPOSE_RULES`).
    */
   issueStepUp(
     purpose: string,
@@ -424,37 +632,14 @@ export async function demoSecretKeyDigest(key: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export type DemoStepUpMethod = 'totp' | 'webauthn' | 'secret_key';
+export type DemoStepUpMethod = StepUpFactor;
 
-/**
- * The factors each purpose accepts, as Core's `STEP_UP_METHODS` (auth-service `owner/step-up.service.ts`), for the
- * purposes the demo uses. Admin-invitation and organization-admin role purposes are factor only: never the secret key.
- */
-export const DEMO_STEP_UP_METHODS: Readonly<Record<string, readonly DemoStepUpMethod[]>> = {
-  'platform.create': ['totp', 'webauthn', 'secret_key'],
-  'organization.create': ['totp', 'webauthn', 'secret_key'],
-  'admin_invitation.create': ['totp', 'webauthn'],
-  'admin_invitation.revoke': ['totp', 'webauthn'],
-  'organization.admin.grant': ['totp', 'webauthn'],
-  'organization.admin.revoke': ['totp', 'webauthn'],
-  // An owner's join codes (M3; Core b1baacc `join_code.create` / `.revoke`): the secret key is accepted too. Operators
-  // need no step-up for them.
-  'join_code.create': ['totp', 'webauthn', 'secret_key'],
-  'join_code.revoke': ['totp', 'webauthn', 'secret_key'],
-  // An operator's Platform assignments (P6-S0, Core 750eb21): the secret key is accepted too.
-  'platform_assignment.grant': ['totp', 'webauthn', 'secret_key'],
-  'platform_assignment.revoke': ['totp', 'webauthn', 'secret_key'],
-  // Creating an operator (P6-S4; Core 750eb21): the secret key is accepted too.
-  'operator.create': ['totp', 'webauthn', 'secret_key'],
-  // Adding a factor (P9-S4b; Core 304064f `owner.factor.enroll`): factor only, never the secret key.
-  'owner.factor.enroll': ['totp', 'webauthn'],
-  // Creating a new secret key (P9-S4c; Core 304064f `owner.secret_key.rotate`): factor only, never the secret key.
-  'owner.secret_key.rotate': ['totp', 'webauthn'],
-  // Removing a factor (P9-S4d; Core 304064f `owner.factor.remove`): factor only, never the secret key.
-  'owner.factor.remove': ['totp', 'webauthn'],
-  // Changing the password (P9-S4e; Core 304064f `owner.password.change`): factor only, never the secret key.
-  'owner.password.change': ['totp', 'webauthn'],
-};
-
+/** Core's own list for the purpose (`PURPOSE_RULES`, the one source; M5): an unknown purpose accepts nothing. */
 const stepUpMethodAllowed = (purpose: string, method: DemoStepUpMethod) =>
-  DEMO_STEP_UP_METHODS[purpose]?.includes(method) ?? false;
+  isCorePurpose(purpose) && allowsFactor(purpose, method);
+
+/** The simulated digest of an opaque demo token (hex SHA-256): what is kept instead of the token. */
+export async function demoTokenDigest(token: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}

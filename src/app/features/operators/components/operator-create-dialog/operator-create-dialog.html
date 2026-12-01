@@ -56,40 +56,15 @@
                 <bdi dir="ltr" translate="no">{{ sentText() }}</bdi>
               </strong>
             </p>
-            <nw-form-field
-              [label]="'actions.stepUp.codeLabel' | transloco"
-              [hint]="'actions.stepUp.codeHint' | transloco"
+            <adm-step-up-verification
+              [choice]="action.verification"
+              describedByRef="operator-create-purpose"
               [error]="
                 failureKey() ? (failureKey()! | transloco: { seconds: retryAfter() }) : undefined
               "
-            >
-              <input
-                #codeInput
-                nwControl
-                class="operator-create__code"
-                type="text"
-                name="step-up-code"
-                inputmode="numeric"
-                autocomplete="one-time-code"
-                maxlength="6"
-                placeholder="000000"
-                spellcheck="false"
-                dir="ltr"
-                aria-describedby="operator-create-purpose"
-                [value]="code()"
-                [readOnly]="busy()"
-                (input)="onCode($event)"
-              />
-            </nw-form-field>
-            @if (demoCode(); as demo) {
-              <p class="operator-create__demo" role="note">
-                <nw-icon name="flask-conical" size="sm" />
-                <span>
-                  <strong>{{ 'actions.stepUp.demoTitle' | transloco }}</strong>
-                  {{ 'actions.stepUp.demoNote' | transloco: { code: demo } }}
-                </span>
-              </p>
-            }
+              [busy]="busy()"
+              (proof)="action.run.verify($event)"
+            />
           </form>
         </div>
       }

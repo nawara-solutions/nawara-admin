@@ -202,43 +202,20 @@
         [attr.aria-busy]="verifyingBusy()"
         (submit)="verify($event)"
       >
-        @let proofErrorKey = proofError();
-        <nw-form-field
-          [label]="'settings.security.add.proofLabel' | transloco"
-          [hint]="'settings.security.add.proofHint' | transloco"
-          [error]="proofErrorKey ? (proofErrorKey | transloco) : undefined"
+        <adm-step-up-verification
+          [choice]="flow.verification"
+          describedByRef="add-authenticator-purpose"
+          [codeLabel]="'settings.security.add.proofLabel' | transloco"
+          [codeHint]="'settings.security.add.proofHint' | transloco"
+          codeFormatError="settings.security.add.proofFormat"
           [errorRef]="
             current.phase === 'verifying' && current.problem === 'proofRefused'
               ? 'add-authenticator-proof-banner'
               : undefined
           "
-        >
-          <input
-            #proofInput
-            nwControl
-            class="nw-control--lg add-authenticator__code"
-            type="text"
-            name="step-up-code"
-            inputmode="numeric"
-            autocomplete="one-time-code"
-            spellcheck="false"
-            maxlength="7"
-            dir="ltr"
-            aria-describedby="add-authenticator-purpose"
-            [value]="proofCode()"
-            [readOnly]="verifyingBusy()"
-            (input)="onProofCode($event)"
-          />
-        </nw-form-field>
-        @if (demoCodes(); as demo) {
-          <p class="add-authenticator__demo-note" role="note" data-demo-note>
-            <nw-icon name="flask-conical" size="sm" />
-            <span>
-              <strong>{{ 'actions.stepUp.demoTitle' | transloco }}</strong>
-              {{ 'actions.stepUp.demoNote' | transloco: { code: demo.existing } }}
-            </span>
-          </p>
-        }
+          [busy]="verifyingBusy()"
+          (proof)="flow.verify($event)"
+        />
         <div class="add-authenticator__actions">
           <button
             nw-button

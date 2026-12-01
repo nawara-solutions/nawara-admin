@@ -143,7 +143,7 @@ function setUp(actor: Actor = owner) {
   const confirming = (token = 'grant-1', ttl = 300_000) => {
     ready();
     expect(flow.submitCode(NEW_CODE)).toBe(true);
-    expect(flow.verify(PROOF)).toBe(true);
+    expect(flow.verify({ method: 'totp', code: PROOF })).toBe(true);
     reply(stepUp.calls.at(-1)?.answer, grant(token, ttl));
     return security.confirms.at(-1);
   };
@@ -169,10 +169,12 @@ describe('AddAuthenticatorFacade (P9-S4b state machine)', () => {
       expect(flow.setup()).toEqual({ secret: SETUP.secret, otpauthUri: SETUP.otpauthUri });
     });
 
-    it('a passkey-only owner (no confirmed authenticator) is told why, and nothing is begun', () => {
+    it('an owner with no confirmed factor is told why, and nothing is begun; a passkey alone is enough (M5)', () => {
       const { flow, security } = setUp();
       flow.start();
-      reply(security.loads[0], { factors: [passkey, totp('unfinished', false)] });
+      reply(security.loads[0], {
+        factors: [{ ...passkey, confirmed: false }, totp('unfinished', false)],
+      });
       expect(phase(flow)).toBe('noAuthenticator');
       expect(security.begins).toHaveLength(0);
       expect(flow.setup()).toBeNull();
@@ -223,7 +225,7 @@ describe('AddAuthenticatorFacade (P9-S4b state machine)', () => {
       expect(flow.submitCode('246 810')).toBe(true);
       expect(flow.state()).toEqual({ phase: 'verifying', busy: false, problem: null });
       expect(security.confirms).toHaveLength(0);
-      expect(flow.verify(PROOF)).toBe(true);
+      expect(flow.verify({ method: 'totp', code: PROOF })).toBe(true);
       expect(stepUp.calls.map((c) => [c.purpose, c.proof])).toEqual([
         ['owner.factor.enroll', { method: 'totp', code: PROOF }],
       ]);
@@ -245,7 +247,7 @@ describe('AddAuthenticatorFacade (P9-S4b state machine)', () => {
         expect(flow.submitCode(bad)).toBe(false);
       expect(phase(flow)).toBe('setup');
       flow.submitCode(NEW_CODE);
-      expect(flow.verify('12')).toBe(false);
+      expect(flow.verify({ method: 'totp', code: '12' })).toBe(false);
       expect(stepUp.calls).toHaveLength(0);
       expect(security.confirms).toHaveLength(0);
     });
@@ -298,7 +300,7 @@ describe('AddAuthenticatorFacade (P9-S4b state machine)', () => {
       clock.now = NOW + 60_000 - GRANT_REUSE_MARGIN_MS;
       flow.submitCode(NEW_CODE);
       expect(flow.state()).toEqual({ phase: 'verifying', busy: false, problem: null });
-      flow.verify(PROOF);
+      flow.verify({ method: 'totp', code: PROOF });
       expect(stepUp.calls).toHaveLength(2);
       reply(stepUp.calls[1]?.answer, grant('grant-2'));
       expect(security.confirms.at(-1)?.token).toBe('grant-2');
@@ -308,7 +310,7 @@ describe('AddAuthenticatorFacade (P9-S4b state machine)', () => {
       const { flow, security, stepUp, confirming, grant } = setUp();
       refuse(confirming()?.answer, { kind: 'forbidden', code: 'step_up_required', status: 403 });
       expect(flow.state()).toEqual({ phase: 'verifying', busy: false, problem: 'expired' });
-      flow.verify(PROOF);
+      flow.verify({ method: 'totp', code: PROOF });
       reply(stepUp.calls[1]?.answer, grant('grant-2'));
       expect(security.confirms.at(-1)).toMatchObject({ code: NEW_CODE, token: 'grant-2' });
     });
@@ -317,7 +319,7 @@ describe('AddAuthenticatorFacade (P9-S4b state machine)', () => {
       const { flow, stepUp, security, ready } = setUp();
       ready();
       flow.submitCode(NEW_CODE);
-      flow.verify('000000');
+      flow.verify({ method: 'totp', code: '000000' });
       refuse(stepUp.calls[0]?.answer, { kind: 'unauthenticated', status: 401 });
       expect(flow.state()).toEqual({ phase: 'verifying', busy: false, problem: 'proofRefused' });
       expect(security.confirms).toHaveLength(0);
@@ -427,15 +429,15 @@ describe('AddAuthenticatorFacade (P9-S4b state machine)', () => {
       const { flow, security, stepUp, ready } = setUp();
       ready();
       flow.submitCode(NEW_CODE);
-      flow.verify(PROOF);
-      expect(flow.verify(PROOF)).toBe(false);
+      flow.verify({ method: 'totp', code: PROOF });
+      expect(flow.verify({ method: 'totp', code: PROOF })).toBe(false);
       expect(stepUp.calls).toHaveLength(1);
       reply(stepUp.calls[0]?.answer, {
         token: 'g',
         expiresAt: new Date(NOW + 300_000).toISOString(),
       });
       expect(flow.submitCode(NEW_CODE)).toBe(false);
-      expect(flow.verify(PROOF)).toBe(false);
+      expect(flow.verify({ method: 'totp', code: PROOF })).toBe(false);
       expect(flow.cancel()).toBe(false);
       flow.start();
       expect(security.confirms).toHaveLength(1);
@@ -453,7 +455,7 @@ describe('AddAuthenticatorFacade (P9-S4b state machine)', () => {
       expect(phase(flow)).toBe('setup');
       flow.submitCode(NEW_CODE);
       expect(phase(flow)).toBe('verifying');
-      flow.verify(PROOF);
+      flow.verify({ method: 'totp', code: PROOF });
       refuse(stepUp.calls[1]?.answer, { kind: 'rate_limited', status: 429 });
       expect(phase(flow)).toBe('rateLimited');
       expect(stepUp.calls).toHaveLength(2);

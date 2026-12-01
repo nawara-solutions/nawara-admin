@@ -1,4 +1,5 @@
-import { DEMO_STEP_UP_METHODS } from '../auth/auth.mock-state';
+import { TestBed } from '@angular/core/testing';
+import { DemoAuthState } from '../auth/auth.mock-state';
 import { StepUpPurpose } from '../auth/step-up.gateway';
 import {
   AuthLocalPurpose,
@@ -224,11 +225,17 @@ describe('PURPOSE_RULES (Core step-up purposes at 8d89bed)', () => {
     }
   });
 
-  it("agrees with the demo step-up mock's factor table for every purpose it simulates", () => {
-    for (const [purpose, factors] of Object.entries(DEMO_STEP_UP_METHODS)) {
-      expect(isCorePurpose(purpose), purpose).toBe(true);
-      if (isCorePurpose(purpose)) expect(purposeRule(purpose).factors, purpose).toEqual(factors);
-    }
+  it('is the one policy of the simulated grants: every purpose accepts exactly its own methods (M5)', () => {
+    const state = TestBed.inject(DemoAuthState);
+    for (const purpose of Object.keys(PURPOSE_RULES))
+      for (const method of ['totp', 'webauthn', 'secret_key'] as const) {
+        const token = state.issueStepUp(purpose, 'owner', 1_000, method);
+        expect(state.checkStepUp(token, purpose, 'owner', 0), `${purpose} ${method}`).toBe(
+          isCorePurpose(purpose) && allowsFactor(purpose, method),
+        );
+      }
+    const unknown = state.issueStepUp('no.such.purpose', 'owner', 1_000, 'totp');
+    expect(state.checkStepUp(unknown, 'no.such.purpose', 'owner', 0)).toBe(false);
   });
 
   it('types the transports, deliveries and factor rules (compile-time)', () => {

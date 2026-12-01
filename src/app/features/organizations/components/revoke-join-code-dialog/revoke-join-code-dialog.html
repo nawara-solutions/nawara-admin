@@ -25,36 +25,13 @@
             'organizations.joinCodes.revoke.purpose' | transloco: { name: isolatedOrganization }
           }}</strong>
         </p>
-        <nw-form-field
-          [label]="'actions.stepUp.codeLabel' | transloco"
-          [hint]="'actions.stepUp.codeHint' | transloco"
+        <adm-step-up-verification
+          [choice]="action.verification"
+          describedByRef="revoke-join-code-purpose"
           [error]="failureKey() ? (failureKey()! | transloco) : undefined"
-        >
-          <input
-            #codeInput
-            nwControl
-            class="revoke-join-code__otp"
-            type="text"
-            name="step-up-code"
-            inputmode="numeric"
-            autocomplete="one-time-code"
-            spellcheck="false"
-            dir="ltr"
-            aria-describedby="revoke-join-code-purpose"
-            [value]="stepUpCode()"
-            [readOnly]="busy()"
-            (input)="onStepUpCode($event)"
-          />
-        </nw-form-field>
-        @if (demoCode(); as demo) {
-          <p class="revoke-join-code__demo" role="note">
-            <nw-icon name="flask-conical" size="sm" />
-            <span>
-              <strong>{{ 'actions.stepUp.demoTitle' | transloco }}</strong>
-              {{ 'actions.stepUp.demoNote' | transloco: { code: demo } }}
-            </span>
-          </p>
-        }
+          [busy]="busy()"
+          (proof)="action.run.verify($event)"
+        />
       </form>
     }
     @case ('pending') {

@@ -231,18 +231,6 @@
   font-size: var(--nw-text-size-xs);
 }
 
-.operator-create__code {
-  font-family: var(--nw-font-mono);
-  font-size: var(--nw-text-size-xl);
-  letter-spacing: 0.3em;
-  text-align: center;
-
-  &::placeholder {
-    color: var(--nw-text-secondary);
-    opacity: 0.55;
-  }
-}
-
 .operator-create__demo {
   display: flex;
   align-items: flex-start;

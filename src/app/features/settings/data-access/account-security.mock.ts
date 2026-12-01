@@ -105,12 +105,13 @@ export class MockAccountSecurityGateway extends AccountSecurityGateway {
       if ('kind' in owner) return this.fail(owner);
       if (this.scenario === 'error') return this.fail({ kind: 'unavailable', status: 503 });
       const factors = (this.auth.ownerFactors.get(owner.identity.userId) ?? []).map(
-        ({ id, type, confirmed, createdAt, lastUsedAt }) => ({
+        ({ id, type, confirmed, createdAt, lastUsedAt, simulated }) => ({
           id,
           type,
           confirmed,
           createdAt,
           lastUsedAt,
+          ...(simulated ? { simulated } : {}),
         }),
       );
       return of<AccountSecurity>({ factors }).pipe(delay(this.latency));

@@ -1,10 +1,13 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { can } from '../../../core/access/capability-policy';
 import { AuthSession } from '../../../core/auth/auth-session';
+import { StepUpCredential } from '../../../core/auth/auth.model';
+import { stepUpChoice } from '../../../core/auth/step-up-choice';
 import { StepUpGateway } from '../../../core/auth/step-up.gateway';
 import { ADAPTER_UNAVAILABLE, AppError, toAppError } from '../../../core/errors/app-error';
 import { AccountSecurityGateway } from '../data-access/account-security.gateway';
 import { checkPassword } from '../data-access/password-rules';
+import { settingsProof } from './settings-proof';
 import { AccountSecurityFacade } from './account-security.facade';
 
 /** Where changing the password is (P9-S4e; docs/design/p9-s4-account-security.md §13). */
@@ -13,7 +16,7 @@ export type ChangePasswordState =
   | { readonly phase: 'idle' }
   /** Reading the factors: the owner confirms it's them with an authenticator code, so one must be confirmed. */
   | { readonly phase: 'checking' }
-  /** No confirmed authenticator (a passkey-only owner): nothing is offered. */
+  /** No confirmed factor (the phase keeps its earlier name): nothing is offered. */
   | { readonly phase: 'noAuthenticator' }
   /** The factors could not be read: only a manual "Try again". Nothing was sent. */
   | { readonly phase: 'loadFailed' }
@@ -52,9 +55,6 @@ const BUSY: ReadonlySet<ChangePasswordPhase> = new Set<ChangePasswordPhase>([
   'changing',
 ]);
 
-/** A TOTP code: six digits, kept as a string (leading zeroes). */
-const CODE = /^\d{6}$/;
-
 /**
  * Changing the signed-in owner's own password (P9-S4e), as one explicit state machine, provided by the page so it lives
  * exactly as long as the page. Not `ActionRun`: its "Try again" resends after an unknown outcome, and a password change
@@ -77,6 +77,8 @@ const CODE = /^\d{6}$/;
 export class ChangePasswordFacade {
   private readonly gateway = inject(AccountSecurityGateway);
   private readonly stepUp = inject(StepUpGateway);
+  /** The methods the owner may confirm this with (M5): factors only. */
+  readonly verification = stepUpChoice(this.stepUp, () => 'owner.password.change');
   private readonly session = inject(AuthSession);
   private readonly security = inject(AccountSecurityFacade);
 
@@ -149,16 +151,16 @@ export class ChangePasswordFacade {
 
   /**
    * Confirms it's the owner with an authenticator code, then sends the change once with that fresh grant.
-   * @returns `false` when the code is not six digits (nothing happens) or nothing can be sent now
+   * @returns `false` when the proof may not be sent, e.g. a code that is not six digits (nothing happens) or nothing can be sent now
    */
-  verify(proofCode: string): boolean {
+  verify(credential: StepUpCredential): boolean {
     const state = this.current();
     if (state.phase !== 'verifying' || state.busy || !this.sessionHolds()) return false;
-    const code = proofCode.replace(/\s/g, '');
-    if (!CODE.test(code) || this.password === null) return false;
+    const proof = settingsProof(credential);
+    if (proof === null || this.password === null) return false;
     const run = this.run;
     this.current.set({ phase: 'verifying', busy: true, problem: null });
-    this.stepUp.obtain('owner.password.change', { method: 'totp', code }).subscribe({
+    this.stepUp.obtain('owner.password.change', proof).subscribe({
       next: (grant) => {
         // Left, or another session meanwhile: the grant is dropped unused.
         if (run !== this.run || !this.sessionHolds()) return;
@@ -223,7 +225,7 @@ export class ChangePasswordFacade {
     this.gateway.load().subscribe({
       next: ({ factors }) => {
         if (run !== this.run) return;
-        if (factors.some((f) => f.type === 'totp' && f.confirmed))
+        if (factors.some((f) => f.confirmed))
           this.current.set({ phase: 'editing', rejected: false });
         else this.current.set({ phase: 'noAuthenticator' });
       },

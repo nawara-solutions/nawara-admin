@@ -1,3 +1,4 @@
+import { MOCK_PASSKEY_ENROLLMENT_PROVIDERS } from '../features/settings/data-access/passkey-enrollment.mock';
 import { MOCK_FINANCIAL_CASE_PROVIDERS } from '../features/billing/data-access/financial-case.mock';
 import { DEMO_SIGN_IN_HINT } from '../core/auth/auth.fixtures';
 import { MOCK_AUTH_PROVIDERS } from '../core/auth/auth.mock';
@@ -41,6 +42,12 @@ import { MOCK_PLATFORM_DIRECTORY_PROVIDERS } from '../features/platforms/data-ac
  */
 export const DEMO_BINDINGS: DemoBindings = {
   signIn: DEMO_SIGN_IN_HINT,
+  simulatedSecurity: {
+    recoveryPage: () =>
+      import('../features/auth/pages/recovery/recovery.page').then((m) => m.RecoveryPage),
+    addPasskeyPage: () =>
+      import('../features/settings/pages/add-passkey.page').then((m) => m.AddPasskeyPage),
+  },
   providers: {
     auth: MOCK_AUTH_PROVIDERS,
     scopeDirectory: MOCK_SCOPE_DIRECTORY_PROVIDERS,
@@ -55,7 +62,7 @@ export const DEMO_BINDINGS: DemoBindings = {
     releases: MOCK_RELEASE_INFORMATION_PROVIDERS,
     companySettings: MOCK_COMPANY_SETTINGS_PROVIDERS,
     platformSettings: MOCK_PLATFORM_SETTINGS_PROVIDERS,
-    accountSecurity: MOCK_ACCOUNT_SECURITY_PROVIDERS,
+    accountSecurity: [...MOCK_ACCOUNT_SECURITY_PROVIDERS, ...MOCK_PASSKEY_ENROLLMENT_PROVIDERS],
     platformDashboard: MOCK_PLATFORM_DASHBOARD_PROVIDERS,
     platformCommercial: MOCK_PLATFORM_COMMERCIAL_PROVIDERS,
     organizations: MOCK_ORGANIZATION_PROVIDERS,

@@ -1,6 +1,6 @@
 import { DOCUMENT, Injectable, Provider, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
-import { Observable, delay, from, of, switchMap, throwError, timer } from 'rxjs';
+import { Observable, defer, delay, from, of, switchMap, throwError, timer } from 'rxjs';
 import { DEMO_LATENCY_MS } from '../context/scope-directory.mock';
 import { PlatformId } from '../context/scope.model';
 import { AppError } from '../errors/app-error';
@@ -23,9 +23,12 @@ import { AuthGateway } from './auth.gateway';
 import {
   ALL_DEMO_OPERATORS,
   CODE_ATTEMPTS,
+  DEMO_RECOVERY,
   DemoAuthState,
   DemoSignedIn,
   PendingEnrollment,
+  demoSecretKeyDigest,
+  demoTokenDigest,
 } from './auth.mock-state';
 import {
   FactorProof,
@@ -34,6 +37,8 @@ import {
   LoginOutcome,
   PasskeyAssertion,
   PasskeyRequest,
+  RecoveryStart,
+  SimulatedPasskeyRegistration,
   TotpEnrollment,
 } from './auth.model';
 import { OperatorIdentifier } from './operator-identifier';
@@ -64,6 +69,22 @@ const FACTOR_ALREADY_ENROLLED: AppError = {
   code: 'factor_already_enrolled',
   status: 403,
 };
+
+/** Core's ONE answer to every recovery mismatch: an unknown account, a wrong password or key, a bad or used token. */
+const RECOVERY_FAILED: AppError = {
+  kind: 'unauthenticated',
+  code: 'recovery_failed',
+  status: 401,
+};
+
+/** The demo has one client, so Core's per-address limit has one bucket. */
+const DEMO_ADDRESS = 'demo';
+
+/** An opaque 256-bit demo token (hex), from the CSPRNG. Returned once; only its digest is kept. */
+const demoRecoveryToken = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('');
 
 /** Core's one answer to every refused working code (wrong, used, replaced, locked, unknown, out of shift). */
 const CODE_INVALID: AppError = {
@@ -116,9 +137,14 @@ export class MockAuthGateway extends AuthGateway {
 
   /** What follows a correct password: the session, an enrollment, a recovery, or a second factor. */
   private afterPassword(account: DemoAccount): Observable<LoginOutcome> {
-    const next = this.state.enrolledOwners.has(account.identity.userId)
-      ? ({ kind: 'mfa', methods: ['totp'] } as const)
-      : account.next;
+    // As Core: a confirmed factor asks for it; none after a recovery needs another recovery; else the fixture's state.
+    const methods = this.state.signInMethods(account.identity.userId);
+    const next: DemoAccount['next'] =
+      methods.length > 0
+        ? { kind: 'mfa', methods }
+        : this.state.needsRecovery(account.identity.userId)
+          ? { kind: 'recovery' }
+          : account.next;
     switch (next.kind) {
       case 'session':
         this.signIn(account);
@@ -127,7 +153,7 @@ export class MockAuthGateway extends AuthGateway {
         const enrollmentToken = crypto.randomUUID();
         this.state.enrollments.set(enrollmentToken, {
           account,
-          expiresAt: Date.now() + CHALLENGE_LIFETIME_MS,
+          expiresAt: this.now() + CHALLENGE_LIFETIME_MS,
           factorId: null,
           attemptsLeft: ENROLLMENT_ATTEMPTS,
         });
@@ -139,7 +165,7 @@ export class MockAuthGateway extends AuthGateway {
         const token = crypto.randomUUID();
         this.state.challenges.set(token, {
           account,
-          expiresAt: Date.now() + CHALLENGE_LIFETIME_MS,
+          expiresAt: this.now() + CHALLENGE_LIFETIME_MS,
         });
         return this.answer<LoginOutcome>({
           kind: 'mfa_required',
@@ -152,10 +178,10 @@ export class MockAuthGateway extends AuthGateway {
   verifyOwnerFactor(challenge: string, proof: FactorProof): Observable<void> {
     const pending = this.live(challenge);
     if (!pending) return this.fail({ kind: 'not_found', status: 404 });
-    const next = pending.account.next;
-    const offered =
-      (next.kind === 'mfa' && next.methods.includes(proof.method)) ||
-      (this.state.enrolledOwners.has(pending.account.identity.userId) && proof.method === 'totp');
+    // The owner's own confirmed factors, read now: one removed or revoked meanwhile proves nothing (M5).
+    const offered = this.state
+      .signInMethods(pending.account.identity.userId)
+      .includes(proof.method);
     // A simulated passkey assertion is accepted unchecked (see SimulatedWebAuthnClient).
     const valid = proof.method === 'passkey' || proof.code.replace(/\s/g, '') === DEMO_TOTP_CODE;
     if (!offered || !valid) return this.fail({ kind: 'unauthenticated', status: 401 });
@@ -288,6 +314,107 @@ export class MockAuthGateway extends AuthGateway {
     return this.answer(undefined);
   }
 
+  /**
+   * SIMULATED (M5), in Core's order: both limits first, whoever the contact names; then the password AND the key are
+   * always both checked, and any mismatch is the one generic refusal. A start changes only the pending request. No alert
+   * is sent: the demo has nobody to send one to. Only an owner who created a secret key in this demo can start one:
+   * no key is preset.
+   */
+  startRecovery(
+    contact: OperatorIdentifier,
+    password: string,
+    secretKey: string,
+  ): Observable<RecoveryStart> {
+    return defer(() => {
+      const named = contact.kind === 'email' ? contact.email.trim().toLowerCase() : contact.phone;
+      const now = this.now();
+      if (
+        !this.state.takeRecoveryAttempt('address', DEMO_ADDRESS, now) ||
+        !this.state.takeRecoveryAttempt('identifier', `${contact.kind}:${named}`, now)
+      )
+        return this.fail<RecoveryStart>({ kind: 'rate_limited', status: 429 });
+      const account = DEMO_ACCOUNTS.find(
+        ({ identity }) =>
+          identity.adminTier === 'owner' &&
+          (contact.kind === 'email' ? identity.email === named : identity.phone === named),
+      );
+      const userId = account?.identity.userId ?? '';
+      const token = demoRecoveryToken();
+      return from(
+        Promise.all([
+          this.state.passwordMatches(userId, password),
+          demoSecretKeyDigest(secretKey),
+          demoTokenDigest(token),
+        ]),
+      ).pipe(
+        switchMap(([passwordMatches, keyDigest, tokenDigest]) => {
+          const keyMatches = this.state.secretKeyMatches(userId, keyDigest);
+          if (account === undefined || !passwordMatches || !keyMatches)
+            return this.fail<RecoveryStart>(RECOVERY_FAILED);
+          const { availableAt } = this.state.startRecovery(userId, tokenDigest, this.now());
+          return this.answer<RecoveryStart>({
+            recoveryToken: token,
+            availableAt: new Date(availableAt).toISOString(),
+          });
+        }),
+      );
+    });
+  }
+
+  /**
+   * SIMULATED (M5), in Core's order: the address limit, a live request (`401`), the identifier limit, the key again
+   * (`401`), the cool-down (`403`), then everything at once (`DemoAuthState.completeRecovery`). It answers an enrollment
+   * token only: no session is opened, and the existing enrollment follows.
+   */
+  completeRecovery(recoveryToken: string, secretKey: string): Observable<string> {
+    return defer(() => {
+      if (!this.state.takeRecoveryAttempt('address', DEMO_ADDRESS, this.now()))
+        return this.fail<string>({ kind: 'rate_limited', status: 429 });
+      return from(
+        Promise.all([demoTokenDigest(recoveryToken.trim()), demoSecretKeyDigest(secretKey)]),
+      ).pipe(
+        switchMap(([tokenDigest, keyDigest]) => {
+          const now = this.now();
+          const pending = this.state.pendingRecovery(tokenDigest, now);
+          const account =
+            pending && DEMO_ACCOUNTS.find((a) => a.identity.userId === pending.userId);
+          if (!pending || !account) return this.fail<string>(RECOVERY_FAILED);
+          if (!this.state.takeRecoveryAttempt('identifier', pending.userId, now))
+            return this.fail<string>({ kind: 'rate_limited', status: 429 });
+          if (!this.state.secretKeyMatches(pending.userId, keyDigest))
+            return this.fail<string>(RECOVERY_FAILED);
+          if (now < pending.availableAt)
+            return this.fail<string>({
+              kind: 'forbidden',
+              code: 'recovery_not_available',
+              status: 403,
+            });
+          if (!this.state.completeRecovery(tokenDigest, keyDigest, now))
+            return this.fail<string>(RECOVERY_FAILED);
+          const enrollmentToken = crypto.randomUUID();
+          this.state.enrollments.set(enrollmentToken, {
+            account,
+            expiresAt: now + DEMO_RECOVERY.enrollmentTtlMs,
+            factorId: null,
+            attemptsLeft: ENROLLMENT_ATTEMPTS,
+          });
+          return this.answer(enrollmentToken);
+        }),
+      );
+    });
+  }
+
+  cancelRecovery(): Observable<void> {
+    return defer(() => {
+      const signedIn = this.liveSession();
+      if (signedIn === null) return this.fail<void>({ kind: 'unauthenticated', status: 401 });
+      if (signedIn.identity.adminTier !== 'owner')
+        return this.fail<void>({ kind: 'forbidden', code: 'forbidden', status: 403 });
+      this.state.cancelRecovery(signedIn.identity.userId);
+      return this.answer(undefined);
+    });
+  }
+
   me(): Observable<Identity> {
     const signedIn = this.liveSession();
     return signedIn
@@ -401,7 +528,7 @@ export class MockAuthGateway extends AuthGateway {
   /** A live token: known, unexpired and not out of attempts (Core consumes it on the fifth refusal). */
   private liveEnrollment(enrollmentToken: string): PendingEnrollment | null {
     const pending = this.state.enrollments.get(enrollmentToken);
-    return pending && pending.expiresAt > Date.now() && pending.attemptsLeft > 0 ? pending : null;
+    return pending && pending.expiresAt > this.now() && pending.attemptsLeft > 0 ? pending : null;
   }
 
   private enrollmentScenario(pending: PendingEnrollment) {
@@ -411,7 +538,7 @@ export class MockAuthGateway extends AuthGateway {
 
   private live(challenge: string) {
     const pending = this.state.challenges.get(challenge);
-    return pending && pending.expiresAt > Date.now() ? pending : null;
+    return pending && pending.expiresAt > this.now() ? pending : null;
   }
 
   private answer<T>(value: T): Observable<T> {
@@ -440,6 +567,16 @@ export class SimulatedWebAuthnClient extends WebAuthnClient {
     const confirmed = this.window?.confirm(this.transloco.translate('auth.demo.passkeyPrompt'));
     if (!confirmed) throw new PasskeyPromptError('cancelled');
     return { credential: { type: 'simulated-passkey' } };
+  }
+
+  /** SIMULATED registration (M5): the same OK / Cancel dialog; it creates no credential, key or attestation. */
+  override async simulateRegistration(): Promise<SimulatedPasskeyRegistration> {
+    await new Promise((resolve) => setTimeout(resolve, this.latency * 3));
+    const confirmed = this.window?.confirm(
+      this.transloco.translate('auth.demo.passkeyRegistrationPrompt'),
+    );
+    if (!confirmed) throw new PasskeyPromptError('cancelled');
+    return { type: 'simulated-passkey-registration' };
   }
 }
 

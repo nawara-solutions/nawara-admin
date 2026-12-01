@@ -135,7 +135,7 @@ function setUp(actor: Actor = owner) {
   const creating = () => {
     if (flow.state().phase !== 'intro') atIntro();
     expect(flow.proceed(true)).toBe(true);
-    expect(flow.verify(PROOF)).toBe(true);
+    expect(flow.verify({ method: 'totp', code: PROOF })).toBe(true);
     reply(stepUp.calls.at(-1)?.answer, grant());
     expect(flow.state().phase).toBe('creating');
     return security.rotations.at(-1);
@@ -164,7 +164,7 @@ describe('SecretKeyFacade (P9-S4c)', () => {
     atIntro();
     expect(flow.proceed(false)).toBe(false);
     expect(flow.state().phase).toBe('intro');
-    expect(flow.verify(PROOF)).toBe(false);
+    expect(flow.verify({ method: 'totp', code: PROOF })).toBe(false);
     expect(stepUp.calls).toHaveLength(0);
     expect(flow.proceed(true)).toBe(true);
     expect(flow.state()).toEqual({ phase: 'verifying', busy: false, problem: null });
@@ -174,8 +174,8 @@ describe('SecretKeyFacade (P9-S4c)', () => {
     const { flow, stepUp, security, atIntro } = setUp();
     atIntro();
     flow.proceed(true);
-    expect(flow.verify('12 34 5')).toBe(false);
-    expect(flow.verify(' 123 456 ')).toBe(true);
+    expect(flow.verify({ method: 'totp', code: '12 34 5' })).toBe(false);
+    expect(flow.verify({ method: 'totp', code: ' 123 456 ' })).toBe(true);
     expect(stepUp.calls.map((c) => [c.purpose, c.proof])).toEqual([
       ['owner.secret_key.rotate', { method: 'totp', code: '123456' }],
     ]);
@@ -213,13 +213,13 @@ describe('SecretKeyFacade (P9-S4c)', () => {
     const { flow, stepUp, security, atIntro } = setUp();
     atIntro();
     flow.proceed(true);
-    expect(flow.verify(PROOF)).toBe(true);
-    expect(flow.verify(PROOF)).toBe(false);
+    expect(flow.verify({ method: 'totp', code: PROOF })).toBe(true);
+    expect(flow.verify({ method: 'totp', code: PROOF })).toBe(false);
     expect(flow.proceed(true)).toBe(false);
     expect(stepUp.calls).toHaveLength(1);
     reply(stepUp.calls[0]?.answer, { token: 'g', expiresAt: '2026-10-25T09:35:00Z' });
     expect(flow.busy()).toBe(true);
-    expect(flow.verify(PROOF)).toBe(false);
+    expect(flow.verify({ method: 'totp', code: PROOF })).toBe(false);
     expect(flow.cancel()).toBe(false);
     flow.back();
     expect(security.rotations).toHaveLength(1);
@@ -231,7 +231,7 @@ describe('SecretKeyFacade (P9-S4c)', () => {
       const { flow, stepUp, security, atIntro } = setUp();
       atIntro();
       flow.proceed(true);
-      flow.verify(PROOF);
+      flow.verify({ method: 'totp', code: PROOF });
       refuse(stepUp.calls[0]?.answer, { kind: 'unauthenticated', status: 401 });
       expect(flow.state()).toEqual({ phase: 'verifying', busy: false, problem: 'proofRefused' });
       expect(security.rotations).toHaveLength(0);
@@ -241,7 +241,7 @@ describe('SecretKeyFacade (P9-S4c)', () => {
       const { flow, stepUp, security, creating } = setUp();
       refuse(creating()?.answer, { kind: 'forbidden', code: 'step_up_required', status: 403 });
       expect(flow.state()).toEqual({ phase: 'verifying', busy: false, problem: 'expired' });
-      expect(flow.verify(PROOF)).toBe(true);
+      expect(flow.verify({ method: 'totp', code: PROOF })).toBe(true);
       reply(stepUp.calls[1]?.answer, { token: 'fresh', expiresAt: '2026-10-25T09:35:00Z' });
       expect(security.rotations.map((r) => r.token)).toEqual(['grant-1', 'fresh']);
     });
@@ -250,7 +250,7 @@ describe('SecretKeyFacade (P9-S4c)', () => {
       const { flow, stepUp, security, atIntro, creating } = setUp();
       atIntro();
       flow.proceed(true);
-      flow.verify(PROOF);
+      flow.verify({ method: 'totp', code: PROOF });
       refuse(stepUp.calls[0]?.answer, { kind: 'rate_limited', status: 429 });
       expect(flow.state()).toEqual({ phase: 'rateLimited' });
       flow.resume();
@@ -327,7 +327,7 @@ describe('SecretKeyFacade (P9-S4c)', () => {
       refuse(creating()?.answer, { kind: 'network', status: 0 });
       flow.startOver();
       expect(flow.state()).toEqual({ phase: 'intro' });
-      expect(flow.verify(PROOF)).toBe(false);
+      expect(flow.verify({ method: 'totp', code: PROOF })).toBe(false);
       expect(flow.proceed(false)).toBe(false);
       shown();
       expect(stepUp.calls).toHaveLength(2);
@@ -472,7 +472,7 @@ describe('SecretKeyFacade (P9-S4c)', () => {
       const { flow, session, stepUp, security, atIntro } = setUp();
       atIntro();
       flow.proceed(true);
-      flow.verify(PROOF);
+      flow.verify({ method: 'totp', code: PROOF });
       session.establish(owner);
       reply(stepUp.calls[0]?.answer, { token: 'g', expiresAt: '2026-10-25T09:35:00Z' });
       expect(security.rotations).toHaveLength(0);
@@ -481,10 +481,15 @@ describe('SecretKeyFacade (P9-S4c)', () => {
   });
 
   describe('eligibility', () => {
-    it('a passkey-only owner is told why; nothing is verified or created', () => {
+    it('an owner with no confirmed factor is told why; nothing is verified or created', () => {
       const { flow, security, stepUp } = setUp();
       flow.start();
-      reply(security.loads[0], { factors: [passkey, { ...totp, confirmed: false }] });
+      reply(security.loads[0], {
+        factors: [
+          { ...passkey, confirmed: false },
+          { ...totp, confirmed: false },
+        ],
+      });
       expect(flow.state()).toEqual({ phase: 'noAuthenticator' });
       expect(flow.proceed(true)).toBe(false);
       expect(stepUp.calls).toHaveLength(0);

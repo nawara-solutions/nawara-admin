@@ -133,25 +133,15 @@
                 {{ 'financialAuthorization.authorization.askedAgain' | transloco }}
               </nw-inline-alert>
             }
-            <nw-step-up-code
-              [labels]="{
-                purposeIntro: 'actions.stepUp.purposeIntro' | transloco,
-                label: 'actions.stepUp.codeLabel' | transloco,
-                hint: 'actions.stepUp.codeHint' | transloco,
-                expired: 'actions.stepUp.expired' | transloco,
-                demoTitle: 'actions.stepUp.demoTitle' | transloco,
-              }"
+            <adm-step-up-verification
+              [choice]="data.verification"
+              demoCodeNote="financialAuthorization.demoNote"
               [purpose]="purposeKey | transloco"
-              [(code)]="code"
               [error]="
                 codeError() ? (codeError()! | transloco: { seconds: retryAfter() }) : undefined
               "
               [busy]="busy()"
-              [demoNote]="
-                demoCode()
-                  ? ('financialAuthorization.demoNote' | transloco: { code: demoCode() })
-                  : null
-              "
+              (proof)="verify($event)"
             />
           </form>
         }

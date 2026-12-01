@@ -130,7 +130,7 @@ function setUp(actor: Actor = owner) {
   const changing = () => {
     if (flow.state().phase === 'idle') editing();
     if (flow.state().phase === 'editing') expect(flow.submit(PASSWORD, PASSWORD)).toBe(true);
-    expect(flow.verify(PROOF)).toBe(true);
+    expect(flow.verify({ method: 'totp', code: PROOF })).toBe(true);
     reply(stepUp.calls.at(-1)?.answer, grant());
     expect(flow.state()).toEqual({ phase: 'changing' });
     return security.changes.at(-1);
@@ -164,9 +164,9 @@ describe('ChangePasswordFacade (P9-S4e)', () => {
     const { flow, stepUp, security, editing } = setUp();
     editing();
     flow.submit(` ${PASSWORD} `, ` ${PASSWORD} `);
-    expect(flow.verify('12 34')).toBe(false);
-    expect(flow.verify(' 123 456 ')).toBe(true);
-    expect(flow.verify(PROOF)).toBe(false);
+    expect(flow.verify({ method: 'totp', code: '12 34' })).toBe(false);
+    expect(flow.verify({ method: 'totp', code: ' 123 456 ' })).toBe(true);
+    expect(flow.verify({ method: 'totp', code: PROOF })).toBe(false);
     expect(stepUp.calls.map((c) => [c.purpose, c.proof])).toEqual([
       ['owner.password.change', { method: 'totp', code: '123456' }],
     ]);
@@ -185,7 +185,7 @@ describe('ChangePasswordFacade (P9-S4e)', () => {
     expect(flow.state()).toEqual({ phase: 'done' });
     expect(notices.takeNotice()).toBe('passwordChanged');
     expect(flow.clearings()).toBeGreaterThan(before);
-    expect(flow.verify(PROOF)).toBe(false);
+    expect(flow.verify({ method: 'totp', code: PROOF })).toBe(false);
   });
 
   it('400 validation_error: Core refused the password; nothing changed; back to the form, cleared', () => {
@@ -205,7 +205,7 @@ describe('ChangePasswordFacade (P9-S4e)', () => {
     const { flow, stepUp, security, changing } = setUp();
     refuse(changing()?.answer, { kind: 'forbidden', code: 'step_up_required', status: 403 });
     expect(flow.state()).toMatchObject({ phase: 'verifying', problem: 'expired' });
-    expect(flow.verify(PROOF)).toBe(true);
+    expect(flow.verify({ method: 'totp', code: PROOF })).toBe(true);
     reply(stepUp.calls[1]?.answer, { token: 'fresh', expiresAt: '2026-10-25T09:40:00Z' });
     expect(security.changes.map((c) => [c.password, c.token])).toEqual([
       [PASSWORD, 'grant-1'],
@@ -217,7 +217,7 @@ describe('ChangePasswordFacade (P9-S4e)', () => {
     const { flow, stepUp, security, notices, editing, changing } = setUp();
     editing();
     flow.submit(PASSWORD, PASSWORD);
-    flow.verify(PROOF);
+    flow.verify({ method: 'totp', code: PROOF });
     refuse(stepUp.calls[0]?.answer, { kind: 'unauthenticated', status: 401 });
     expect(flow.state()).toMatchObject({ phase: 'verifying', problem: 'proofRefused' });
     refuse(changing()?.answer, { kind: 'rate_limited', status: 429 });
@@ -227,7 +227,7 @@ describe('ChangePasswordFacade (P9-S4e)', () => {
     expect(security.changes).toHaveLength(1);
     expect(flow.cancel()).toBe(true);
     expect(notices.takeNotice()).toBe('passwordCancelled');
-    expect(flow.verify(PROOF)).toBe(false);
+    expect(flow.verify({ method: 'totp', code: PROOF })).toBe(false);
   });
 
   it('401 or another 403 on the change ends it: refused', () => {
@@ -273,11 +273,11 @@ describe('ChangePasswordFacade (P9-S4e)', () => {
     it('"Set your password again" starts a completely new attempt: empty fields, a new password, a new grant', () => {
       const { flow, security, stepUp, changing } = setUp();
       refuse(changing()?.answer, { kind: 'network', status: 0 });
-      expect(flow.verify(PROOF)).toBe(false);
+      expect(flow.verify({ method: 'totp', code: PROOF })).toBe(false);
       flow.startOver();
       expect(flow.state()).toEqual({ phase: 'editing', rejected: false });
       expect(flow.submit('another passphrase', 'another passphrase')).toBe(true);
-      flow.verify(PROOF);
+      flow.verify({ method: 'totp', code: PROOF });
       reply(stepUp.calls[1]?.answer, { token: 'second', expiresAt: '2026-10-25T09:40:00Z' });
       expect(security.changes.map((c) => [c.password, c.token])).toEqual([
         [PASSWORD, 'grant-1'],
@@ -309,7 +309,7 @@ describe('ChangePasswordFacade (P9-S4e)', () => {
       const { flow, session, stepUp, security, editing } = setUp();
       editing();
       flow.submit(PASSWORD, PASSWORD);
-      flow.verify(PROOF);
+      flow.verify({ method: 'totp', code: PROOF });
       session.establish(owner);
       reply(stepUp.calls[0]?.answer, { token: 'g', expiresAt: '2026-10-25T09:35:00Z' });
       expect(security.changes).toHaveLength(0);
@@ -327,10 +327,10 @@ describe('ChangePasswordFacade (P9-S4e)', () => {
   });
 
   describe('eligibility', () => {
-    it('a passkey-only owner is told why; nothing is offered', () => {
+    it('an owner with no confirmed factor is told why; nothing is offered', () => {
       const { flow, security } = setUp();
       flow.start();
-      reply(security.loads[0], { factors: [passkey] });
+      reply(security.loads[0], { factors: [{ ...passkey, confirmed: false }] });
       expect(flow.state()).toEqual({ phase: 'noAuthenticator' });
       expect(flow.submit(PASSWORD, PASSWORD)).toBe(false);
     });

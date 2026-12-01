@@ -6,6 +6,7 @@ import { ActionRun } from '../../../core/actions/action-run';
 import { failureKey } from '../../../core/actions/action-failure';
 import { can } from '../../../core/access/capability-policy';
 import { AuthSession } from '../../../core/auth/auth-session';
+import { stepUpChoice } from '../../../core/auth/step-up-choice';
 import { StepUpGateway } from '../../../core/auth/step-up.gateway';
 import { PlatformAccess, platformAccessOf } from '../../../core/context/platform-access';
 import { ScopeContext, organizationPath } from '../../../core/context/scope-context';
@@ -75,6 +76,8 @@ export class CreateOrganizationAction {
     return blocked === null ? null : BLOCKED_KEYS[blocked];
   });
 
+  /** The methods the owner may verify this with (M5); it authorizes nothing. */
+  readonly verification = stepUpChoice(this.stepUp, () => 'organization.create');
   readonly run = new ActionRun<CreateOrganizationRequest, CreatedOrganization>({
     context: () => {
       const actor = this.session.actor();
